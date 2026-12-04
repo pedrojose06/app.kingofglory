@@ -9,7 +9,7 @@
 -- marcadas com carried_over_at para não contarem duas vezes (student_progress, student_absence_streaks e o portal do
 -- aluno passam a ignorá-las). As listas por aula (class_turnout) do professor antigo não mudam.
 --
--- Rollback: supabase/rollback/20261204130000_student_transfers.down.sql
+-- Rollback: supabase/rollback/20261204031301_student_transfers.down.sql
 
 -- ── Presenças levadas no saldo ───────────────────────────────────────────────
 alter table public.attendance add column carried_over_at timestamptz;

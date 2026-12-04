@@ -1,4 +1,4 @@
--- Desfaz 20261204130000_student_transfers.
+-- Desfaz 20261204031301_student_transfers.
 -- Atenção: se alguma transferência já foi aceita, o saldo do aluno (opening_*) já inclui as presenças antigas;
 -- sem o filtro de carried_over_at elas voltariam a contar duas vezes. Antes de desfazer, zere o saldo desses alunos
 -- (ou não desfaça depois de transferências aceitas).
