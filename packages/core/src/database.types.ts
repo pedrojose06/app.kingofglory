@@ -1321,14 +1321,14 @@ isOneToOne: false
                   ]
                 },"student_transfers": {
                   Row: {
-                    "created_at": string,"decided_at": string | null,"from_gym_id": string,"from_profile_id": string,"id": string,"note": string | null,"status": string,"student_id": string,"to_gym_id": string | null,"to_profile_id": string
+                    "created_at": string,"decided_at": string | null,"from_gym_id": string,"from_profile_id": string,"id": string,"note": string | null,"status": string,"student_id": string,"to_gym_id": string | null,"to_profile_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"decided_at"?: string | null,"from_gym_id": string,"from_profile_id": string,"id"?: string,"note"?: string | null,"status"?: string,"student_id": string,"to_gym_id"?: string | null,"to_profile_id": string
+                    "created_at"?: string,"decided_at"?: string | null,"from_gym_id": string,"from_profile_id": string,"id"?: string,"note"?: string | null,"status"?: string,"student_id": string,"to_gym_id"?: string | null,"to_profile_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"decided_at"?: string | null,"from_gym_id"?: string,"from_profile_id"?: string,"id"?: string,"note"?: string | null,"status"?: string,"student_id"?: string,"to_gym_id"?: string | null,"to_profile_id"?: string
+                    "created_at"?: string,"decided_at"?: string | null,"from_gym_id"?: string,"from_profile_id"?: string,"id"?: string,"note"?: string | null,"status"?: string,"student_id"?: string,"to_gym_id"?: string | null,"to_profile_id"?: string | null
                   }
                   Relationships: []
                 },"student_signup_requests": {
@@ -1504,15 +1504,15 @@ isOneToOne: false
                            },
 "my_student_transfers":
 { Args: never; Returns: {
-              "created_at": string,"direction": string,"from_gym_name": string,"from_profile_name": string,"id": string,"note": string | null,"student_id": string,"student_name": string,"to_profile_name": string
+              "created_at": string,"direction": string,"from_gym_name": string,"from_profile_name": string,"id": string,"note": string | null,"student_id": string,"student_name": string,"to_gym_id": string | null,"to_name": string
             }[]
                            },
 "request_student_transfer":
-{ Args: { "p_note"?: string,"p_student_id": string,"p_to_profile_id": string }; Returns: string
+{ Args: { "p_note"?: string,"p_student_id": string,"p_to_gym_id"?: string,"p_to_profile_id"?: string }; Returns: string
                            },
 "student_transfer_targets":
 { Args: never; Returns: {
-              "gym_names": string[],"name": string,"profile_id": string
+              "gym_id": string | null,"gym_names": string[],"name": string,"profile_id": string | null
             }[]
                            },
 "academy_invite_hash":

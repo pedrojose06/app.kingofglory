@@ -1,10 +1,13 @@
 'use client'
 
-import { approveAcademySignupRequest, formatDateBR, rejectAcademySignupRequest, signFaceUrls, type StudentRequest } from '@kog/core'
+import {
+  acceptStudentTransfer, approveAcademySignupRequest, declineStudentTransfer, formatDateBR, listMyTransfers, rejectAcademySignupRequest, signFaceUrls,
+  type StudentRequest, type StudentTransfer,
+} from '@kog/core'
 import { Badge, Button, cn, EmptyState } from '@kog/ui'
 import { toast, toastError } from '@kog/web-kit'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Award, Cake, Check, Mail, Phone, UserPlus, UserRound } from 'lucide-react'
+import { ArrowRightLeft, Award, Cake, Check, Mail, Phone, UserPlus, UserRound } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { Dialog, RegistryTabs, SearchInput } from '@/components/kit'
@@ -59,6 +62,7 @@ export default function SignupRequestsPage() {
         recuse. Aprovado, ele passa a ver as presenças e a graduação na área do aluno. O nome e o professor que aparecem no cadastro ficam
         em <Link href="/configuracoes" className="font-semibold text-accent underline">Configurações</Link>.
       </p>
+      <TransfersSection />
       {requests.isPending ? (
         <Loading />
       ) : requests.isError ? (
@@ -106,6 +110,74 @@ export default function SignupRequestsPage() {
       )}
       {approving ? <ApproveDialog request={approving} faceUrl={faces.data?.[approving.photo_path]} onClose={() => setApproving(null)} /> : null}
     </>
+  )
+}
+
+/**
+ * Alunos que um professor parceiro transferiu para esta academia. Aceitando, o aluno entra aqui com a faixa e o total de
+ * treinos (as presenças antigas ficam com o professor). Depois é só colocar na turma e, se for o caso, fazer o contrato.
+ */
+function TransfersSection() {
+  const { academy } = useAcademy()
+  const queryClient = useQueryClient()
+  const transfers = useQuery({
+    queryKey: [...keys.signupRequests(academy.gym_id), 'transferencias'],
+    queryFn: () => listMyTransfers(db()),
+    refetchInterval: 120_000,
+  })
+  const [declining, setDeclining] = useState<string | null>(null)
+  const done = async (message: string) => {
+    await queryClient.invalidateQueries({ queryKey: keys.all(academy.gym_id) })
+    setDeclining(null)
+    toast(message)
+  }
+  const accept = useMutation({
+    mutationFn: (t: StudentTransfer) => acceptStudentTransfer(db(), t.id, academy.gym_id),
+    onSuccess: (_, t) => done(`${t.student_name} entrou na academia. Coloque na turma e faça o contrato.`),
+    onError: toastError,
+  })
+  const decline = useMutation({
+    mutationFn: (id: string) => declineStudentTransfer(db(), id),
+    onSuccess: () => done('Transferência recusada.'),
+    onError: toastError,
+  })
+  const list = (transfers.data ?? []).filter((t) => t.direction === 'in' && t.to_gym_id === academy.gym_id)
+  if (list.length === 0) return null
+
+  return (
+    <section className="mb-8">
+      <h2 className="mb-1 flex items-center gap-2 font-semibold text-text">
+        <ArrowRightLeft className="size-4 text-accent" /> {list.length === 1 ? '1 aluno transferido para a academia' : `${list.length} alunos transferidos para a academia`}
+      </h2>
+      <p className="mb-3 max-w-3xl text-sm text-dim">
+        Um professor parceiro está mandando o aluno para cá. Aceitando, ele entra com a faixa e o total de treinos (contando para a
+        graduação); as presenças antigas ficam com o professor. Depois coloque o aluno na turma e faça o contrato.
+      </p>
+      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {list.map((t) => (
+          <li key={t.id} className="flex flex-col rounded-lg border border-line bg-surface p-4">
+            <p className="truncate font-semibold text-text">{t.student_name}</p>
+            <p className="text-xs text-dim">De {t.from_profile_name} · {t.from_gym_name} · {formatDateBR(t.created_at.slice(0, 10))}</p>
+            {t.note ? <p className="mt-2 text-sm text-soft">“{t.note}”</p> : null}
+            <div className="mt-auto flex flex-wrap gap-2 pt-4">
+              {declining === t.id ? (
+                <>
+                  <Button size="sm" variant="danger" loading={decline.isPending} onPress={() => decline.mutate(t.id)}>Confirmar recusa</Button>
+                  <Button size="sm" variant="plain" onPress={() => setDeclining(null)}>Voltar</Button>
+                </>
+              ) : (
+                <>
+                  <Button size="sm" loading={accept.isPending && accept.variables?.id === t.id} onPress={() => accept.mutate(t)}>
+                    <Check className="size-4" /> Aceitar
+                  </Button>
+                  <Button size="sm" variant="ghost" disabled={accept.isPending} onPress={() => setDeclining(t.id)}>Recusar</Button>
+                </>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
