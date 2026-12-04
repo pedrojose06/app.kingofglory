@@ -8,7 +8,7 @@ import { Search, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState, type ReactNode } from 'react'
-import { useSignupRequests } from '@/lib/queries'
+import { useAcademyTransfers, useSignupRequests } from '@/lib/queries'
 
 /** Janela: no celular sobe de baixo; no desktop aparece centralizada. Fecha com Esc e clicando fora. */
 export function Dialog({ open, onClose, title, children, footer, wide }: {
@@ -64,7 +64,7 @@ const REGISTRY_TABS = [
 /** Abas dos cadastros. */
 export function RegistryTabs() {
   const pathname = usePathname()
-  const pending = useSignupRequests().data?.length ?? 0
+  const pending = (useSignupRequests().data?.length ?? 0) + (useAcademyTransfers().data?.length ?? 0)
   return (
     <nav aria-label="Cadastros" className="-mx-1 mb-6 flex gap-1 overflow-x-auto border-b border-line px-1">
       {REGISTRY_TABS.map((t) => {
