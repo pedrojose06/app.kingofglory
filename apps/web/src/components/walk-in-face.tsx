@@ -52,14 +52,16 @@ export function WalkInFace({ gyms, students, selected, onConfirm }: Props) {
   const [includeInactive, setIncludeInactive] = useState(false)
   // Só entra no reconhecimento quem autorizou o uso de imagem (o banco também garante).
   const consenting = useMemo(() => students.filter((s) => s.image_consent_at), [students])
-  const hasInactive = consenting.some((s) => !s.active)
+  const inactiveIds = useMemo(() => new Set(consenting.filter((s) => !s.active).map((s) => s.id)), [consenting])
+  const hasInactive = inactiveIds.size > 0
   const faceStudents = useMemo(() => consenting.filter((s) => s.active || includeInactive), [consenting, includeInactive])
   const gymIds = useMemo(() => [...new Set(faceStudents.map((s) => s.gym_id))], [faceStudents])
   const refs = useFaceReferencesOfGyms(gymIds, faceStudents.length > 0)
 
   const gymName = useMemo(() => new Map(gyms.map((g) => [g.id, g.name])), [gyms])
   const studentGym = useMemo(() => new Map(faceStudents.map((s) => [s.id, s.gym_id])), [faceStudents])
-  const detailOf = gyms.length > 1 ? (id: string) => gymName.get(studentGym.get(id) ?? '') : undefined
+  const detailOf = (id: string) =>
+    [gyms.length > 1 ? gymName.get(studentGym.get(id) ?? '') : undefined, inactiveIds.has(id) ? 'Inativo' : undefined].filter(Boolean).join(' · ') || undefined
   // "Já marcado" na revisão = já escolhido na lista da avulsa.
   const statusOf = useMemo(() => new Map<string, AttendanceStatus>([...selected].map((id) => [id, 'present'])), [selected])
 
@@ -133,6 +135,8 @@ export function WalkInFace({ gyms, students, selected, onConfirm }: Props) {
         statusOf={statusOf}
         autoApproveMin={profile.data?.face_auto_approve_min}
         detailOf={detailOf}
+        pickerHeader={hasInactive || includeInactive ? <InactiveToggle checked={includeInactive} onChange={setIncludeInactive} className="mb-2" /> : null}
+        pickerNote={includeInactive ? 'Aparecem alunos ativos e inativos que autorizaram o uso de imagem.' : undefined}
         onClose={() => setReview(null)}
       />
     </div>

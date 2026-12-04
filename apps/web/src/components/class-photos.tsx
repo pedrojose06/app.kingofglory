@@ -73,7 +73,8 @@ export function ClassPhotos({ klass }: { klass: ClassRow }) {
     () => (students.data ?? []).filter((s) => s.gym_id === klass.gym_id && s.image_consent_at),
     [students.data, klass.gym_id],
   )
-  const hasInactive = consenting.some((s) => !s.active)
+  const inactiveIds = useMemo(() => new Set(consenting.filter((s) => !s.active).map((s) => s.id)), [consenting])
+  const hasInactive = inactiveIds.size > 0
   const faceStudents = useMemo(() => consenting.filter((s) => s.active || includeInactive), [consenting, includeInactive])
   const refs = useFaceReferences(klass.gym_id, faceStudents.length > 0)
   const [faceQueue, setFaceQueue] = useState<{ photoId: string; file: File }[]>([])
@@ -168,6 +169,9 @@ export function ClassPhotos({ klass }: { klass: ClassRow }) {
         refs={refs.data ?? []}
         statusOf={statusOf}
         autoApproveMin={profile.data?.face_auto_approve_min}
+        detailOf={(id) => (inactiveIds.has(id) ? 'Inativo' : undefined)}
+        pickerHeader={hasInactive || includeInactive ? <InactiveToggle checked={includeInactive} onChange={setIncludeInactive} className="mb-2" /> : null}
+        pickerNote={includeInactive ? 'Aparecem alunos ativos e inativos que autorizaram o uso de imagem.' : undefined}
         onClose={() => setReview(null)}
       />
 
