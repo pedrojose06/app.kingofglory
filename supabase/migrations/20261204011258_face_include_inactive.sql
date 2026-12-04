@@ -2,7 +2,7 @@
 -- face_references e face_signup_photos ganham p_include_inactive (padrão false: quem chama sem ele continua só com
 -- os ativos, como o sistema da academia). As demais regras não mudam: consentimento, face_opt_out_at, academia.
 -- As versões antigas (só p_gym_id) saem para a chamada com um argumento não ficar ambígua.
--- Rollback: supabase/rollback/20261204120000_face_include_inactive.down.sql
+-- Rollback: supabase/rollback/20261204011258_face_include_inactive.down.sql
 
 drop function if exists public.face_references(uuid);
 create function public.face_references(p_gym_id uuid, p_include_inactive boolean default false)

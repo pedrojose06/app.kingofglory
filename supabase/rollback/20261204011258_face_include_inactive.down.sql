@@ -1,4 +1,4 @@
--- Desfaz 20261204120000_face_include_inactive (volta as versões só com p_gym_id, só alunos ativos).
+-- Desfaz 20261204011258_face_include_inactive (volta as versões só com p_gym_id, só alunos ativos).
 
 drop function if exists public.face_references(uuid, boolean);
 create function public.face_references(p_gym_id uuid)
