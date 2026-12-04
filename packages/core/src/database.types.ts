@@ -71,14 +71,14 @@ isOneToOne: false
                   ]
                 },"attendance": {
                   Row: {
-                    "class_id": string | null,"credits": number,"date": string,"gym_id": string,"id": string,"location_label": string | null,"marked_at": string,"marked_by": string,"source": Database["public"]['Enums']["attendance_source"],"status": Database["public"]['Enums']["attendance_status"],"student_id": string,"walk_in_period": string
+                    "carried_over_at": string | null,"class_id": string | null,"credits": number,"date": string,"gym_id": string,"id": string,"location_label": string | null,"marked_at": string,"marked_by": string,"source": Database["public"]['Enums']["attendance_source"],"status": Database["public"]['Enums']["attendance_status"],"student_id": string,"walk_in_period": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "class_id"?: string | null,"credits"?: number,"date": string,"gym_id": string,"id"?: string,"location_label"?: string | null,"marked_at"?: string,"marked_by"?: string,"source"?: Database["public"]['Enums']["attendance_source"],"status"?: Database["public"]['Enums']["attendance_status"],"student_id": string,"walk_in_period"?: string
+                    "carried_over_at"?: string | null,"class_id"?: string | null,"credits"?: number,"date": string,"gym_id": string,"id"?: string,"location_label"?: string | null,"marked_at"?: string,"marked_by"?: string,"source"?: Database["public"]['Enums']["attendance_source"],"status"?: Database["public"]['Enums']["attendance_status"],"student_id": string,"walk_in_period"?: string
                   }
                   Update: {
-                    "class_id"?: string | null,"credits"?: number,"date"?: string,"gym_id"?: string,"id"?: string,"location_label"?: string | null,"marked_at"?: string,"marked_by"?: string,"source"?: Database["public"]['Enums']["attendance_source"],"status"?: Database["public"]['Enums']["attendance_status"],"student_id"?: string,"walk_in_period"?: string
+                    "carried_over_at"?: string | null,"class_id"?: string | null,"credits"?: number,"date"?: string,"gym_id"?: string,"id"?: string,"location_label"?: string | null,"marked_at"?: string,"marked_by"?: string,"source"?: Database["public"]['Enums']["attendance_source"],"status"?: Database["public"]['Enums']["attendance_status"],"student_id"?: string,"walk_in_period"?: string
                   }
                   Relationships: [
                     {
@@ -1319,6 +1319,18 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"student_transfers": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"from_gym_id": string,"from_profile_id": string,"id": string,"note": string | null,"status": string,"student_id": string,"to_gym_id": string | null,"to_profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"from_gym_id": string,"from_profile_id": string,"id"?: string,"note"?: string | null,"status"?: string,"student_id": string,"to_gym_id"?: string | null,"to_profile_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"from_gym_id"?: string,"from_profile_id"?: string,"id"?: string,"note"?: string | null,"status"?: string,"student_id"?: string,"to_gym_id"?: string | null,"to_profile_id"?: string
+                  }
+                  Relationships: []
                 },"student_signup_requests": {
                   Row: {
                     "approval_notify_pending": boolean,"birth_date": string | null,"created_at": string,"decided_at": string | null,"decided_by": string | null,"graduated_at": string | null,"guardian_esign": Json | null,"guardian_file_path": string | null,"guardian_upload_token": string | null,"gym_id": string,"id": string,"image_consent_at": string | null,"name": string,"phone": string | null,"photo_path": string | null,"photo_upload_token": string | null,"profile_id": string,"rank_id": string | null,"status": string,"student_id": string | null
@@ -1481,7 +1493,29 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "academy_invite_hash":
+            "accept_student_transfer":
+{ Args: { "p_gym_id": string,"p_transfer_id": string }; Returns: undefined
+                           },
+"cancel_student_transfer":
+{ Args: { "p_transfer_id": string }; Returns: undefined
+                           },
+"decline_student_transfer":
+{ Args: { "p_transfer_id": string }; Returns: undefined
+                           },
+"my_student_transfers":
+{ Args: never; Returns: {
+              "created_at": string,"direction": string,"from_gym_name": string,"from_profile_name": string,"id": string,"note": string | null,"student_id": string,"student_name": string,"to_profile_name": string
+            }[]
+                           },
+"request_student_transfer":
+{ Args: { "p_note"?: string,"p_student_id": string,"p_to_profile_id": string }; Returns: string
+                           },
+"student_transfer_targets":
+{ Args: never; Returns: {
+              "gym_names": string[],"name": string,"profile_id": string
+            }[]
+                           },
+"academy_invite_hash":
 { Args: { "p_token": string }; Returns: string
                            },
 "academy_approve_signup_request":

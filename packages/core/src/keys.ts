@@ -42,6 +42,8 @@ export const keys = {
   mySignupRequest: ['student-portal', 'me', 'request'] as const,
   myFacePhoto: ['student-portal', 'me', 'photo'] as const,
   studentRequests: ['student-requests'] as const,
+  studentTransfers: ['student-transfers'] as const,
+  transferTargets: ['student-transfers', 'targets'] as const,
   studentPhotos: ['students', 'photos'] as const,
   signupRanks: ['signup', 'ranks'] as const,
   studentClassReminder: ['student-portal', 'me', 'class-reminder'] as const,

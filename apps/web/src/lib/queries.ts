@@ -3,7 +3,7 @@
 import {
   countPresentByClass, ensureClasses, getPlanTemplate, getGraduationSchedule, listAbsenceStreaks, listClassTurnout, getClass, getLessonPlan, getLessonPlanReminder, getProfile, keys, listClassAttendance, listClassesByDate,
   listClassesRange, listClassPhotos, listGuardianConsents, listGraduations, listGyms, listMyGymStarts, listPendingClasses, listProgress, listRanks, listReminders, listSchedules,
-  listPlannedClassIds, listPlanReviews, listFaceReferences, listPhotoFaces, listStudentAttendance, listStudentPhotoUrls, listStudentRequests, listStudents, listWalkInLocations, todayISO, type ClassRow,
+  listPlannedClassIds, listPlanReviews, listFaceReferences, listPhotoFaces, listStudentAttendance, listStudentPhotoUrls, listMyTransfers, listStudentRequests, listStudents, listTransferTargets, listWalkInLocations, todayISO, type ClassRow,
 } from '@kog/core'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -51,6 +51,10 @@ export const useRanks = () => useQuery({ queryKey: keys.ranks, queryFn: () => li
 export const useGraduationSchedule = () =>
   useQuery({ queryKey: keys.graduationSchedule, queryFn: () => getGraduationSchedule(db()), staleTime: 5 * 60_000 })
 /** Pedidos pendentes de acesso de alunos (cadastro sem link). */
+export const useStudentTransfers = () =>
+  useQuery({ queryKey: keys.studentTransfers, queryFn: () => listMyTransfers(db()), networkMode: 'online', refetchInterval: 120_000 })
+export const useTransferTargets = (enabled: boolean) =>
+  useQuery({ queryKey: keys.transferTargets, queryFn: () => listTransferTargets(db()), networkMode: 'online', enabled, staleTime: 5 * 60_000 })
 export const useStudentRequests = () =>
   useQuery({ queryKey: keys.studentRequests, queryFn: () => listStudentRequests(db()), networkMode: 'online', refetchInterval: 120_000 })
 export const useProgress = () => useQuery({ queryKey: keys.progress, queryFn: () => listProgress(db()) })

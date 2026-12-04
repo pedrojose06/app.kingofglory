@@ -12,6 +12,7 @@ import { Loading, Page } from '@/components/shell'
 import { GuardianTermSection } from '@/components/guardian-term'
 import { StudentAccessSection } from '@/components/student-access'
 import { StudentForm } from '@/components/student-form'
+import { StudentTransferSection } from '@/components/student-transfer'
 import { useGraduationSchedule, useGraduations, useGuardianConsents, useGyms, useProgress, useRanks, useSave, useStudentAttendance, useStudentPhotos, useStudents, useToday } from '@/lib/queries'
 import { db } from '@/lib/supabase'
 import { toast } from '@/lib/toast'
@@ -336,6 +337,8 @@ export default function StudentPage() {
         </Button>
         <p className="mt-2 text-center text-xs text-dim">Inativar tira o aluno da chamada. O histórico de presenças é mantido.</p>
       </Section>
+
+      {gyms.data?.find((g) => g.id === student.gym_id)?.management_enabled ? null : <StudentTransferSection student={student} />}
 
       <StudentForm open={editOpen} onClose={() => setEditOpen(false)} gyms={gyms.data ?? []} ranks={ranks.data ?? []} student={student} />
 
