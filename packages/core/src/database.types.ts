@@ -1679,12 +1679,12 @@ isOneToOne: false
             }[]
                            },
 "face_references":
-{ Args: { "p_gym_id": string }; Returns: {
+{ Args: { "p_gym_id": string; "p_include_inactive"?: boolean }; Returns: {
               "created_at": string,"embedding": string,"id": string,"model": string,"student_id": string
             }[]
                            },
 "face_signup_photos":
-{ Args: { "p_gym_id": string }; Returns: {
+{ Args: { "p_gym_id": string; "p_include_inactive"?: boolean }; Returns: {
               "photo_path": string,"student_id": string
             }[]
                            },

@@ -6,7 +6,7 @@ import {
 import { Button, EmptyState, Input, Sheet } from '@kog/ui'
 import { MoreVertical, Search, UserPlus } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { CheckRow, StudentAvatar } from '@/components/common'
+import { CheckRow, InactiveToggle, StudentAvatar } from '@/components/common'
 import { Loading } from '@/components/shell'
 import { StudentForm } from '@/components/student-form'
 import { outbox, useOutbox } from '@/lib/outbox'
@@ -21,6 +21,8 @@ export function RollCall({ klass }: { klass: ClassRow }) {
   const [search, setSearch] = useState('')
   const [menuFor, setMenuFor] = useState<Student | null>(null)
   const [formOpen, setFormOpen] = useState(false)
+  // "Um aluno inativo veio": lista também os inativos da academia para poder marcá-los.
+  const [showInactive, setShowInactive] = useState(false)
   const gyms = useGyms()
   const ranks = useRanks()
   const photos = useStudentPhotos()
@@ -29,15 +31,16 @@ export function RollCall({ klass }: { klass: ClassRow }) {
 
   const statusOf = useMemo(() => overlayAttendance(attendance.data ?? [], items, klass.id), [attendance.data, items, klass.id])
 
+  const gymStudents = useMemo(() => (students.data ?? []).filter((s) => s.gym_id === klass.gym_id), [students.data, klass.gym_id])
   // Alunos ativos da academia + inativos que já têm marcação nesta aula.
-  const roster = useMemo(
-    () => (students.data ?? []).filter((s) => s.gym_id === klass.gym_id && (s.active || statusOf.has(s.id))),
-    [students.data, klass.gym_id, statusOf],
-  )
+  // É a base do contador e do "Marcar todos" — inativos só exibidos pela flag não entram.
+  const roster = useMemo(() => gymStudents.filter((s) => s.active || statusOf.has(s.id)), [gymStudents, statusOf])
+  const hasInactive = useMemo(() => gymStudents.some((s) => !s.active && !statusOf.has(s.id)), [gymStudents, statusOf])
+  const listed = showInactive ? gymStudents : roster
   const visible = useMemo(() => {
     const q = normalizeName(search)
-    return q ? roster.filter((s) => normalizeName(s.name).includes(q)) : roster
-  }, [roster, search])
+    return q ? listed.filter((s) => normalizeName(s.name).includes(q)) : listed
+  }, [listed, search])
 
   const presentCount = roster.filter((s) => {
     const st = statusOf.get(s.id)
@@ -71,9 +74,12 @@ export function RollCall({ klass }: { klass: ClassRow }) {
     />
   )
 
-  if (roster.length === 0) {
+  const inactiveToggle = hasInactive || showInactive ? <InactiveToggle checked={showInactive} onChange={setShowInactive} className="mb-3" /> : null
+
+  if (listed.length === 0) {
     return (
       <>
+        {inactiveToggle}
         <EmptyState title="Nenhum aluno ativo nesta academia" action={<Button onPress={() => setFormOpen(true)}><UserPlus className="size-4" /> Cadastrar aluno</Button>}>
           Cadastre os alunos desta aula; eles já entram presentes.
         </EmptyState>
@@ -96,7 +102,9 @@ export function RollCall({ klass }: { klass: ClassRow }) {
         <UserPlus className="size-4" /> Aluno novo nesta aula
       </Button>
 
-      {roster.length > 8 ? (
+      {inactiveToggle}
+
+      {listed.length > 8 ? (
         <div className="relative mb-3">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar aluno" className="pl-9" type="search" />

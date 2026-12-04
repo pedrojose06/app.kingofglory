@@ -29,11 +29,15 @@ function markTried(key: string) {
 }
 
 /** Calcula e grava as referências que faltam. Devolve as novas, para entrarem já na sugestão. Nunca lança. */
-export async function bootstrapSignupReferences(gymId: string, onProgress?: (p: FaceProgress) => void): Promise<StoredReference[]> {
+export async function bootstrapSignupReferences(
+  gymId: string,
+  onProgress?: (p: FaceProgress) => void,
+  { includeInactive = false } = {},
+): Promise<StoredReference[]> {
   const added: StoredReference[] = []
   try {
     const tried = readTried()
-    const todo = (await listSignupFacePhotos(db(), gymId)).filter((p) => !tried.has(`${p.student_id}:${p.photo_path}`))
+    const todo = (await listSignupFacePhotos(db(), gymId, { includeInactive })).filter((p) => !tried.has(`${p.student_id}:${p.photo_path}`))
     if (todo.length === 0) return added
     const urls = await signFaceUrls(db(), todo.map((p) => p.photo_path), 600)
     for (const [i, item] of todo.entries()) {

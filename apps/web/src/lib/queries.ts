@@ -134,15 +134,17 @@ export function useSave<TArgs, TResult = unknown>(
 }
 
 /** Referências faciais da academia (só alunos com consentimento). Ficam no cache offline para reconhecer sem internet. */
+// Referências de ativos e inativos (vão juntas para o cache offline): a flag "Aluno inativo?" só muda a lista de
+// alunos passada para a revisão, que é quem decide quem pode ser sugerido.
 export const useFaceReferences = (gymId: string, enabled = true) =>
-  useQuery({ queryKey: keys.faceReferences(gymId), queryFn: () => listFaceReferences(db(), gymId), enabled: enabled && !!gymId, staleTime: 10 * 60_000 })
+  useQuery({ queryKey: keys.faceReferences(gymId), queryFn: () => listFaceReferences(db(), gymId, { includeInactive: true }), enabled: enabled && !!gymId, staleTime: 10 * 60_000 })
 
 /** Referências de várias academias juntas (presença avulsa: o aluno pode ser de qualquer academia do professor). */
 export const useFaceReferencesOfGyms = (gymIds: readonly string[], enabled = true) =>
   useQueries({
     queries: gymIds.map((gymId) => ({
       queryKey: keys.faceReferences(gymId),
-      queryFn: () => listFaceReferences(db(), gymId),
+      queryFn: () => listFaceReferences(db(), gymId, { includeInactive: true }),
       enabled: enabled && !!gymId,
       staleTime: 10 * 60_000,
     })),

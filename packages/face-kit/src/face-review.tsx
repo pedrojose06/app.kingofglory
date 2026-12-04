@@ -10,7 +10,7 @@ import {
 } from '@kog/core'
 import { Badge, Button, Card, EmptyState, Input, ProgressBar, Sheet } from '@kog/ui'
 import { Check, ScanFace, UserRoundSearch, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { cropFace, normalizeBox, type AnalyzedPhoto, type FaceProgress } from './engine'
 
 export interface FaceReviewTarget {
@@ -57,6 +57,10 @@ export interface FaceReviewProps {
   autoApproveMin: number | null | undefined
   /** Linha extra embaixo do nome (ex.: a academia do aluno, quando o professor dá aula em mais de uma). */
   detailOf?: (studentId: string) => string | undefined
+  /** Algo para mostrar em cima da lista de "Escolher aluno" (ex.: a flag "Aluno inativo?" do app do professor). */
+  pickerHeader?: ReactNode
+  /** Texto embaixo da lista de "Escolher aluno" (padrão: só ativos com uso de imagem). */
+  pickerNote?: string
   /** Chamado ao salvar (com pelo menos uma resposta); o app grava e avisa. A janela fecha em seguida. */
   onSave: (save: FaceReviewSave) => void
   onClose: () => void
@@ -69,7 +73,7 @@ const STAGE_LABEL: Record<FaceProgress['stage'], string> = {
   signup: 'Lendo as fotos do cadastro dos alunos',
 }
 
-export function FaceReview({ target, progress, result, error, students, refs, statusOf, autoApproveMin, detailOf, onSave, onClose }: FaceReviewProps) {
+export function FaceReview({ target, progress, result, error, students, refs, statusOf, autoApproveMin, detailOf, pickerHeader, pickerNote, onSave, onClose }: FaceReviewProps) {
   const [crops, setCrops] = useState<string[]>([])
   const [decisions, setDecisions] = useState<Map<number, Decision>>(new Map())
   const [picking, setPicking] = useState<number | null>(null)
@@ -227,6 +231,8 @@ export function FaceReview({ target, progress, result, error, students, refs, st
                 }}
                 statusOf={statusOf}
                 detailOf={detailOf}
+                pickerHeader={pickerHeader}
+                pickerNote={pickerNote}
                 walkIn={walkIn}
                 onDecide={(d) => decide(i, d)}
                 onPick={() => setPicking(picking === i ? null : i)}
@@ -261,12 +267,14 @@ interface CardProps {
   takenBy: (studentId: string) => boolean
   statusOf: ReadonlyMap<string, AttendanceStatus>
   detailOf: ((studentId: string) => string | undefined) | undefined
+  pickerHeader: ReactNode
+  pickerNote: string | undefined
   walkIn: boolean
   onDecide: (d: Decision | null) => void
   onPick: () => void
 }
 
-function FaceCard({ crop, suggestion, decision, picking, byId, students, takenBy, statusOf, detailOf, walkIn, onDecide, onPick }: CardProps) {
+function FaceCard({ crop, suggestion, decision, picking, byId, students, takenBy, statusOf, detailOf, pickerHeader, pickerNote, walkIn, onDecide, onPick }: CardProps) {
   const suggested = suggestion.student_id ? byId.get(suggestion.student_id) : undefined
   const chosen = decision?.studentId ? byId.get(decision.studentId) : undefined
   const already = (id: string) => statusOf.get(id) === 'present' || statusOf.get(id) === 'late'
@@ -337,6 +345,8 @@ function FaceCard({ crop, suggestion, decision, picking, byId, students, takenBy
           suggestion={suggestion}
           takenBy={takenBy}
           detailOf={detailOf}
+          header={pickerHeader}
+          note={pickerNote}
           onPick={(id) => onDecide({ kind: 'corrected', studentId: id })}
         />
       ) : null}
@@ -344,8 +354,10 @@ function FaceCard({ crop, suggestion, decision, picking, byId, students, takenBy
   )
 }
 
-function StudentPicker({ students, suggestion, takenBy, detailOf, onPick }: {
+function StudentPicker({ students, suggestion, takenBy, detailOf, header, note, onPick }: {
   students: readonly Student[]
+  header?: ReactNode
+  note?: string
   suggestion: FaceSuggestion
   takenBy: (id: string) => boolean
   detailOf: ((studentId: string) => string | undefined) | undefined
@@ -359,6 +371,7 @@ function StudentPicker({ students, suggestion, takenBy, detailOf, onPick }: {
     .sort((a, b) => (score.get(b.id) ?? -1) - (score.get(a.id) ?? -1) || a.name.localeCompare(b.name, 'pt-BR'))
   return (
     <div className="mt-3 border-t border-line pt-3">
+      {header}
       <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar aluno" aria-label="Buscar aluno" />
       <div className="mt-2 max-h-56 divide-y divide-line overflow-y-auto rounded border border-line">
         {list.length === 0 ? <p className="px-3 py-3 text-sm text-dim">Nenhum aluno encontrado.</p> : null}
@@ -382,7 +395,7 @@ function StudentPicker({ students, suggestion, takenBy, detailOf, onPick }: {
           )
         })}
       </div>
-      <p className="mt-1.5 text-xs text-dim">Só aparecem alunos ativos que autorizaram o uso de imagem.</p>
+      <p className="mt-1.5 text-xs text-dim">{note ?? 'Só aparecem alunos ativos que autorizaram o uso de imagem.'}</p>
     </div>
   )
 }
