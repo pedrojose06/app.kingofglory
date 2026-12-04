@@ -24,7 +24,7 @@ export function StudentTransferSection({ student }: { student: Student }) {
   const [to, setTo] = useState('')
   const [note, setNote] = useState('')
   const targets = useTransferTargets(open)
-  const pending = transfers.data?.find((t) => t.direction === 'out' && t.student_id === student.id)
+  const pending = transfers.data?.find((t) => t.sent_by_me && t.student_id === student.id)
 
   const request = useSave(
     async () => {
@@ -117,7 +117,7 @@ export function StudentTransferSection({ student }: { student: Student }) {
 /** Em Pendências: transferências recebidas. Some quando não há nenhuma. */
 export function StudentTransfersSection() {
   const transfers = useStudentTransfers()
-  const incoming = (transfers.data ?? []).filter((t) => t.direction === 'in')
+  const incoming = (transfers.data ?? []).filter((t) => t.can_answer)
   if (incoming.length === 0) return null
   return (
     <Section title={incoming.length === 1 ? '1 aluno transferido para você' : `${incoming.length} alunos transferidos para você`}>

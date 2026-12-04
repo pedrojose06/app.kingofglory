@@ -12,10 +12,16 @@ export interface TransferTarget {
   gym_names: string[]
 }
 
-/** Transferência aguardando resposta: `in` = recebida (aceitar em Pendências), `out` = enviada por mim. */
+/**
+ * Transferência aguardando resposta. Pode ser as duas coisas ao mesmo tempo: o professor titular que também é admin
+ * da Matriz manda o próprio aluno para a Matriz e é ele quem aceita.
+ */
 export interface StudentTransfer {
   id: string
-  direction: 'in' | 'out'
+  /** Eu pedi (aparece no cadastro do aluno, com "Cancelar"). */
+  sent_by_me: boolean
+  /** Eu respondo (aparece em Pendências / Cadastros, com "Aceitar" e "Recusar"). */
+  can_answer: boolean
   student_id: string
   student_name: string
   from_gym_name: string
@@ -33,7 +39,7 @@ export async function listTransferTargets(db: Db): Promise<TransferTarget[]> {
 }
 
 export async function listMyTransfers(db: Db): Promise<StudentTransfer[]> {
-  return unwrap(await db.rpc('my_student_transfers')).map((t) => ({ ...t, direction: t.direction === 'in' ? 'in' : 'out' }))
+  return unwrap(await db.rpc('my_student_transfers')).map(({ direction: _direction, ...t }) => t)
 }
 
 /** Só o professor titular da academia do aluno pode pedir. Destino: um professor ou uma academia com gestão. */

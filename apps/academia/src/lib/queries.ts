@@ -270,7 +270,7 @@ export function useAcademyTransfers() {
   const { academy, isAdmin } = useAcademy()
   return useQuery({
     queryKey: [...keys.signupRequests(academy.gym_id), 'transferencias'],
-    queryFn: async () => (await listMyTransfers(db())).filter((t) => t.direction === 'in' && t.to_gym_id === academy.gym_id),
+    queryFn: async () => (await listMyTransfers(db())).filter((t) => t.can_answer && t.to_gym_id === academy.gym_id),
     enabled: isAdmin,
     refetchInterval: 2 * 60_000,
   })

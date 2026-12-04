@@ -1504,7 +1504,7 @@ isOneToOne: false
                            },
 "my_student_transfers":
 { Args: never; Returns: {
-              "created_at": string,"direction": string,"from_gym_name": string,"from_profile_name": string,"id": string,"note": string | null,"student_id": string,"student_name": string,"to_gym_id": string | null,"to_name": string
+              "can_answer": boolean,"created_at": string,"direction": string,"from_gym_name": string,"from_profile_name": string,"id": string,"note": string | null,"sent_by_me": boolean,"student_id": string,"student_name": string,"to_gym_id": string | null,"to_name": string
             }[]
                            },
 "request_student_transfer":
