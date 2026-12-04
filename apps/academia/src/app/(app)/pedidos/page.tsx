@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  acceptStudentTransfer, approveAcademySignupRequest, declineStudentTransfer, formatDateBR, listMyTransfers, rejectAcademySignupRequest, signFaceUrls,
+  acceptStudentTransfer, approveAcademySignupRequest, declineStudentTransfer, formatDateBR, rejectAcademySignupRequest, signFaceUrls,
   type StudentRequest, type StudentTransfer,
 } from '@kog/core'
 import { Badge, Button, cn, EmptyState } from '@kog/ui'
@@ -14,7 +14,7 @@ import { Dialog, RegistryTabs, SearchInput } from '@/components/kit'
 import { PageHeader } from '@/components/shell'
 import { ErrorState, Loading } from '@/components/states'
 import { useAcademy } from '@/lib/academy'
-import { keys, useSignupRequests, useStudentsWithoutAccount } from '@/lib/queries'
+import { keys, useAcademyTransfers, useSignupRequests, useStudentsWithoutAccount } from '@/lib/queries'
 import { db } from '@/lib/supabase'
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
@@ -120,11 +120,7 @@ export default function SignupRequestsPage() {
 function TransfersSection() {
   const { academy } = useAcademy()
   const queryClient = useQueryClient()
-  const transfers = useQuery({
-    queryKey: [...keys.signupRequests(academy.gym_id), 'transferencias'],
-    queryFn: () => listMyTransfers(db()),
-    refetchInterval: 120_000,
-  })
+  const transfers = useAcademyTransfers()
   const [declining, setDeclining] = useState<string | null>(null)
   const done = async (message: string) => {
     await queryClient.invalidateQueries({ queryKey: keys.all(academy.gym_id) })
@@ -141,7 +137,7 @@ function TransfersSection() {
     onSuccess: () => done('Transferência recusada.'),
     onError: toastError,
   })
-  const list = (transfers.data ?? []).filter((t) => t.direction === 'in' && t.to_gym_id === academy.gym_id)
+  const list = transfers.data ?? []
   if (list.length === 0) return null
 
   return (

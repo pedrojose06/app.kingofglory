@@ -3,7 +3,7 @@
 import {
   type ChargeList, countPresentByClass, ensureAcademyClasses, getAcademyDashboardCounts, listAcademyCharges, listAcademyProgress, getAcademyClass, getAcademyStudent, getGraduationSchedule, getStudentProgress, listAcademyClasses, listAcademyMembers,
   listAcademySchedules, listAcademyStudents, listBeltRanks, listClassAttendance, listClassGroups, listClassPhotos, listDiaryStudents,
-  listFaceReferences, listAcademySignupRequests, listGroupMemberships, listMessageTemplates, listStudentsWithoutAccount, listModalities, listPayers, listPlans, listRanks, listStudentCharges, listStudentContracts,
+  listFaceReferences, listAcademySignupRequests, listGroupMemberships, listMessageTemplates, listMyTransfers, listStudentsWithoutAccount, listModalities, listPayers, listPlans, listRanks, listStudentCharges, listStudentContracts,
 } from '@kog/core'
 import {
   getGraduationEvent, listEventCandidates, listGraduationEvents, listGraduationPhotos,
@@ -262,6 +262,17 @@ export function useSignupRequests() {
     queryFn: () => listAcademySignupRequests(db(), academy.gym_id),
     enabled: isAdmin,
     refetchInterval: 5 * 60_000,
+  })
+}
+
+/** Alunos que professores parceiros transferiram para esta academia, aguardando o administrador. */
+export function useAcademyTransfers() {
+  const { academy, isAdmin } = useAcademy()
+  return useQuery({
+    queryKey: [...keys.signupRequests(academy.gym_id), 'transferencias'],
+    queryFn: async () => (await listMyTransfers(db())).filter((t) => t.direction === 'in' && t.to_gym_id === academy.gym_id),
+    enabled: isAdmin,
+    refetchInterval: 2 * 60_000,
   })
 }
 

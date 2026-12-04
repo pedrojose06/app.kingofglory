@@ -11,7 +11,7 @@ import { ErrorState, Loading } from '@/components/states'
 import { AvatarImage, useStudentPhotoUrls } from '@/components/student-photo'
 import { useAcademy } from '@/lib/academy'
 import {
-  useAcademyCharges, useAcademyProgress, useActiveStudentIds, useClassCounts, useClassGroups, useDashboardCounts, useDiaryStudents, useGraduationSchedule, useRanks, useSignupRequests, useStudents,
+  useAcademyCharges, useAcademyProgress, useActiveStudentIds, useClassCounts, useClassGroups, useDashboardCounts, useDiaryStudents, useGraduationSchedule, useRanks, useSignupRequests, useStudents, useAcademyTransfers,
   useWeekClasses,
 } from '@/lib/queries'
 
@@ -80,6 +80,7 @@ function Counters() {
   const { today } = useClock()
   const counts = useDashboardCounts(today)
   const requests = useSignupRequests()
+  const transfers = useAcademyTransfers()
   const eligible = useEligibleStudents(today)
   const [showEligible, setShowEligible] = useState(false)
   const c = counts.data
@@ -101,6 +102,14 @@ function Counters() {
               label={plural(requests.data?.length, 'Pedido de acesso de aluno', 'Pedidos de acesso de alunos')}
               href="/pedidos"
             />
+            {transfers.data?.length ? (
+              <Tile
+                value={transfers.data.length}
+                tone="gold"
+                label={plural(transfers.data.length, 'Aluno transferido para a academia', 'Alunos transferidos para a academia')}
+                href="/pedidos"
+              />
+            ) : null}
             <Tile
               value={overdue}
               tone="danger"
