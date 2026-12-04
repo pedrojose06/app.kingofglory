@@ -9,6 +9,7 @@ import { Button } from '@kog/ui'
 import { useQueryClient } from '@tanstack/react-query'
 import { Images, ScanFace } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { InactiveToggle } from '@/components/common'
 import { FaceReview, type FaceReviewWalkIn } from '@/components/face-review'
 import { analyzePhoto, faceModelsCached, type AnalyzedPhoto, type FaceProgress } from '@kog/face-kit'
 import { bootstrapSignupReferences } from '@/lib/face/signup-refs'
@@ -47,8 +48,12 @@ export function WalkInFace({ gyms, students, selected, onConfirm }: Props) {
     confirmRef.current = onConfirm
   }, [onConfirm])
 
+  // "Aluno inativo?": os inativos também podem ser reconhecidos.
+  const [includeInactive, setIncludeInactive] = useState(false)
   // Só entra no reconhecimento quem autorizou o uso de imagem (o banco também garante).
-  const faceStudents = useMemo(() => students.filter((s) => s.active && s.image_consent_at), [students])
+  const consenting = useMemo(() => students.filter((s) => s.image_consent_at), [students])
+  const hasInactive = consenting.some((s) => !s.active)
+  const faceStudents = useMemo(() => consenting.filter((s) => s.active || includeInactive), [consenting, includeInactive])
   const gymIds = useMemo(() => [...new Set(faceStudents.map((s) => s.gym_id))], [faceStudents])
   const refs = useFaceReferencesOfGyms(gymIds, faceStudents.length > 0)
 
@@ -71,7 +76,7 @@ export function WalkInFace({ gyms, students, selected, onConfirm }: Props) {
     const signup = async () => {
       if (!navigator.onLine) return
       for (const gymId of gymIds) {
-        const added = await bootstrapSignupReferences(gymId, onProgress)
+        const added = await bootstrapSignupReferences(gymId, onProgress, { includeInactive })
         if (added.length > 0) {
           queryClient.setQueryData<StoredReference[]>(keys.faceReferences(gymId), (old) => [...(old ?? []), ...added])
         }
@@ -83,7 +88,7 @@ export function WalkInFace({ gyms, students, selected, onConfirm }: Props) {
       .catch((error: unknown) =>
         setReview((r) => (r && r.target === target ? { ...r, error: (error as Error)?.message || 'Erro desconhecido' } : r)),
       )
-  }, [review, queue, gymIds, queryClient])
+  }, [review, queue, gymIds, queryClient, includeInactive])
 
   async function onFiles(e: ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])]
@@ -103,6 +108,7 @@ export function WalkInFace({ gyms, students, selected, onConfirm }: Props) {
 
   return (
     <div className="mt-4">
+      {hasInactive || includeInactive ? <InactiveToggle checked={includeInactive} onChange={setIncludeInactive} className="mb-2" /> : null}
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={onFiles} />
       <input ref={galleryRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />
       <div className="grid grid-cols-[1fr_auto] gap-2">

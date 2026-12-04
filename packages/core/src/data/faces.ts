@@ -12,9 +12,13 @@ export interface StoredReference {
   created_at: string
 }
 
-/** Referências dos alunos (com consentimento) de uma academia, só do modelo em uso. Vão para o cache offline. */
-export async function listFaceReferences(db: Db, gymId: string): Promise<StoredReference[]> {
-  const rows = unwrap(await db.rpc('face_references', { p_gym_id: gymId }))
+/**
+ * Referências dos alunos (com consentimento) de uma academia, só do modelo em uso. Vão para o cache offline.
+ * Por padrão só alunos ativos; `includeInactive` traz também os inativos (quem decide quem é sugerido é a lista
+ * de alunos passada para a revisão).
+ */
+export async function listFaceReferences(db: Db, gymId: string, { includeInactive = false } = {}): Promise<StoredReference[]> {
+  const rows = unwrap(await db.rpc('face_references', includeInactive ? { p_gym_id: gymId, p_include_inactive: true } : { p_gym_id: gymId }))
   return rows
     .filter((r) => r.model === FACE_MODEL)
     .map((r) => ({ id: r.id, student_id: r.student_id, vector: parseVector(r.embedding), created_at: r.created_at }))
@@ -47,9 +51,9 @@ export async function saveFaceDecisions(db: Db, items: readonly FaceDecisionItem
   }
 }
 
-/** Alunos da academia com consentimento e foto do cadastro que ainda não viraram referência. */
-export async function listSignupFacePhotos(db: Db, gymId: string): Promise<{ student_id: string; photo_path: string }[]> {
-  return unwrap(await db.rpc('face_signup_photos', { p_gym_id: gymId }))
+/** Alunos da academia (ativos, ou também inativos) com consentimento e foto do cadastro que ainda não viraram referência. */
+export async function listSignupFacePhotos(db: Db, gymId: string, { includeInactive = false } = {}): Promise<{ student_id: string; photo_path: string }[]> {
+  return unwrap(await db.rpc('face_signup_photos', includeInactive ? { p_gym_id: gymId, p_include_inactive: true } : { p_gym_id: gymId }))
 }
 
 /** Grava a referência calculada da foto do cadastro (uma por aluno; repetir não duplica). */

@@ -86,6 +86,24 @@ export function CheckRow({ checked, onPress, title, subtitle, leading, trailing,
   )
 }
 
+/** Flag "Aluno inativo?" (chamada e reconhecimento facial): ligada, os alunos inativos também entram na lista. */
+export function InactiveToggle({ checked, onChange, className }: { checked: boolean; onChange: (checked: boolean) => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={cn('flex min-h-11 w-full items-center gap-3 px-1 text-left', className)}
+    >
+      <span className={cn('flex size-6 shrink-0 items-center justify-center rounded border-2 transition', checked ? 'border-gold bg-gold-gradient text-ink' : 'border-line-strong')}>
+        {checked ? <Check className="size-4" strokeWidth={3} /> : null}
+      </span>
+      <span className="text-sm font-medium text-soft">Aluno inativo?</span>
+    </button>
+  )
+}
+
 export function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
     <section className="mt-6">

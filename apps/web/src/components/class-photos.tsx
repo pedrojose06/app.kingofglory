@@ -5,6 +5,7 @@ import { Button, EmptyState, Sheet, Spinner } from '@kog/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Camera, Images } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { InactiveToggle } from '@/components/common'
 import { FaceReview, type FaceReviewTarget } from '@/components/face-review'
 import { analyzePhoto, faceModelsCached, type AnalyzedPhoto, type FaceProgress } from '@kog/face-kit'
 import { bootstrapSignupReferences } from '@/lib/face/signup-refs'
@@ -65,11 +66,15 @@ export function ClassPhotos({ klass }: { klass: ClassRow }) {
   const profile = useProfile()
   const attendance = useClassAttendance(klass.id)
   const statusOf = useMemo(() => overlayAttendance(attendance.data ?? [], items, klass.id), [attendance.data, items, klass.id])
+  // "Aluno inativo?": os inativos da academia também podem ser reconhecidos.
+  const [includeInactive, setIncludeInactive] = useState(false)
   // Só entra no reconhecimento quem autorizou o uso de imagem (o banco também garante).
-  const faceStudents = useMemo(
-    () => (students.data ?? []).filter((s) => s.gym_id === klass.gym_id && s.active && s.image_consent_at),
+  const consenting = useMemo(
+    () => (students.data ?? []).filter((s) => s.gym_id === klass.gym_id && s.image_consent_at),
     [students.data, klass.gym_id],
   )
+  const hasInactive = consenting.some((s) => !s.active)
+  const faceStudents = useMemo(() => consenting.filter((s) => s.active || includeInactive), [consenting, includeInactive])
   const refs = useFaceReferences(klass.gym_id, faceStudents.length > 0)
   const [faceQueue, setFaceQueue] = useState<{ photoId: string; file: File }[]>([])
   const [review, setReview] = useState<{ target: FaceReviewTarget; progress: FaceProgress | null; result: AnalyzedPhoto | null; error: string | null } | null>(null)
@@ -84,7 +89,7 @@ export function ClassPhotos({ klass }: { klass: ClassRow }) {
     setReview({ target, progress: null, result: null, error: null })
     const onProgress = (progress: FaceProgress) => setReview((r) => (r && r.target === target ? { ...r, progress } : r))
     // Antes da foto da turma: a foto do cadastro de quem ainda não tem referência vira a primeira (precisa de internet).
-    const signup = navigator.onLine ? bootstrapSignupReferences(klass.gym_id, onProgress) : Promise.resolve([])
+    const signup = navigator.onLine ? bootstrapSignupReferences(klass.gym_id, onProgress, { includeInactive }) : Promise.resolve([])
     signup
       .then((added) => {
         if (added.length > 0) {
@@ -96,7 +101,7 @@ export function ClassPhotos({ klass }: { klass: ClassRow }) {
       .catch((error: unknown) =>
         setReview((r) => (r && r.target === target ? { ...r, error: (error as Error)?.message || 'Erro desconhecido' } : r)),
       )
-  }, [review, faceQueue, klass.id, klass.gym_id, queryClient])
+  }, [review, faceQueue, klass.id, klass.gym_id, queryClient, includeInactive])
 
   async function onFiles(e: ChangeEvent<HTMLInputElement>) {
     const files = [...(e.target.files ?? [])]
@@ -134,6 +139,7 @@ export function ClassPhotos({ klass }: { klass: ClassRow }) {
     <div>
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={onFiles} />
       <input ref={galleryRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />
+      {hasInactive || includeInactive ? <InactiveToggle checked={includeInactive} onChange={setIncludeInactive} className="mb-2" /> : null}
       <div className="mb-4 grid grid-cols-2 gap-2">
         <Button onPress={() => cameraRef.current?.click()} loading={busy}><Camera className="size-4" /> Foto do treino</Button>
         <Button variant="ghost" onPress={() => galleryRef.current?.click()} disabled={busy}><Images className="size-4" /> Galeria</Button>

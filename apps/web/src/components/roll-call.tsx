@@ -3,10 +3,10 @@
 import {
   isCounted, normalizeName, overlayAttendance, STATUS_LABEL, type AttendanceStatus, type ClassRow, type Student,
 } from '@kog/core'
-import { Button, cn, EmptyState, Input, Sheet } from '@kog/ui'
-import { Check, MoreVertical, Search, UserPlus } from 'lucide-react'
+import { Button, EmptyState, Input, Sheet } from '@kog/ui'
+import { MoreVertical, Search, UserPlus } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { CheckRow, StudentAvatar } from '@/components/common'
+import { CheckRow, InactiveToggle, StudentAvatar } from '@/components/common'
 import { Loading } from '@/components/shell'
 import { StudentForm } from '@/components/student-form'
 import { outbox, useOutbox } from '@/lib/outbox'
@@ -74,20 +74,7 @@ export function RollCall({ klass }: { klass: ClassRow }) {
     />
   )
 
-  const inactiveToggle = hasInactive || showInactive ? (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={showInactive}
-      onClick={() => setShowInactive((v) => !v)}
-      className="mb-3 flex min-h-11 w-full items-center gap-3 px-1 text-left"
-    >
-      <span className={cn('flex size-6 shrink-0 items-center justify-center rounded border-2 transition', showInactive ? 'border-gold bg-gold-gradient text-ink' : 'border-line-strong')}>
-        {showInactive ? <Check className="size-4" strokeWidth={3} /> : null}
-      </span>
-      <span className="text-sm font-medium text-soft">Aluno inativo?</span>
-    </button>
-  ) : null
+  const inactiveToggle = hasInactive || showInactive ? <InactiveToggle checked={showInactive} onChange={setShowInactive} className="mb-3" /> : null
 
   if (listed.length === 0) {
     return (

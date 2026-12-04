@@ -29,8 +29,9 @@ export default function WalkInPage() {
 
   const visible = useMemo(() => {
     const q = normalizeName(search)
-    return (students.data ?? []).filter((s) => s.active && (!gymId || s.gym_id === gymId) && (!q || normalizeName(s.name).includes(q)))
-  }, [students.data, gymId, search])
+    // Inativo só aparece se já foi escolhido (pelo rosto, com "Aluno inativo?").
+    return (students.data ?? []).filter((s) => (s.active || selected.has(s.id)) && (!gymId || s.gym_id === gymId) && (!q || normalizeName(s.name).includes(q)))
+  }, [students.data, gymId, search, selected])
 
   const toggle = (id: string) =>
     setSelected((prev) => {
