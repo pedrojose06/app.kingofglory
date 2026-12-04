@@ -1,4 +1,4 @@
--- Desfaz 20261204140000_student_transfers_academy (volta à transferência só entre professores).
+-- Desfaz 20261204032144_student_transfers_academy (volta à transferência só entre professores).
 -- Pedidos para a academia ainda abertos são cancelados antes (a coluna to_profile_id volta a ser obrigatória).
 
 update public.student_transfers set status = 'cancelled', decided_at = now() where status = 'pending' and to_profile_id is null;

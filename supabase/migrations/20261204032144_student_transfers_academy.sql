@@ -4,7 +4,7 @@
 -- to_profile_id fica vazio e to_gym_id já vem preenchido no pedido. Quem aceita ou recusa é um administrador da
 -- academia (academy_members.role = 'admin'), pelo app do professor (Pendências) ou pelo sistema da academia (Cadastros).
 -- Sair da Matriz para um professor continua fora daqui (feito pelo sistema da academia).
--- Rollback: supabase/rollback/20261204140000_student_transfers_academy.down.sql
+-- Rollback: supabase/rollback/20261204032144_student_transfers_academy.down.sql
 
 alter table public.student_transfers alter column to_profile_id drop not null;
 alter table public.student_transfers drop constraint student_transfers_check;
