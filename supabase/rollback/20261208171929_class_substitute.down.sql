@@ -1,4 +1,4 @@
--- Desfaz 20261208190000_class_substitute.
+-- Desfaz 20261208171929_class_substitute.
 
 drop function if exists public.list_instructors();
 drop function if exists public.substitute_gyms();
