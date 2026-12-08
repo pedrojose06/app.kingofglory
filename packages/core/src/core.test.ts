@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { planShareText } from './data/plan-share'
 import {
   absenceAlerts, addDays, formatScore, graduationEditInput, graduationRecaps, missedGraduationLabel, analyzeTurnout, buildImportPlan, diffReminders, enqueue, formatDayLong, graduationStatus, missingLabel, monthsBetween, nextBatch, overlayAttendance,
-  overlayClassStatus, parseAttendanceExport, planHasContent, planToLines, upcomingClasses, parseCsv, parseDateLoose, toCsv, toReminderPlan, todayISO, weekdayOf, welchT, attendanceStats,
+  overlayClassStatus, parseAttendanceExport, planHasContent, planToLines, noClassText, upcomingClasses, parseCsv, parseDateLoose, toCsv, toReminderPlan, todayISO, weekdayOf, welchT, attendanceStats,
   type AbsenceStreak, type Attendance, type ClassRow, type ClassSchedule, type AttendanceReminder, type ClassTurnout, type OutboxItem, type OutboxOp, type Rank,
 } from './index'
 
@@ -381,6 +381,15 @@ describe('próximas aulas e plano antecipado', () => {
       { kind: 'item', text: '3 min', depth: 1 },
       { kind: 'paragraph', text: 'Fim', depth: 0 },
     ])
+  })
+
+  it('texto de não teve aula: futuro antes do horário, passado depois', () => {
+    // 2026-12-08 18:00 em São Paulo = 21:00 UTC
+    const now = new Date('2026-12-08T21:00:00Z')
+    expect(noClassText('2026-12-08', '19:15:00', '2026-12-08', now).action).toBe('Não haverá aula hoje')
+    expect(noClassText('2026-12-08', '17:00:00', '2026-12-08', now).action).toBe('Não houve aula hoje')
+    expect(noClassText('2026-12-10', '07:00:00', '2026-12-08', now).question).toBe('Marcar que não haverá aula neste dia?')
+    expect(noClassText('2026-12-01', '19:15:00', '2026-12-08', now).title).toBe('Não houve aula neste dia')
   })
 
   it('plano só conta com texto', () => {

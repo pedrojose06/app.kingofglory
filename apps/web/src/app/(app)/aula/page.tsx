@@ -1,6 +1,6 @@
 'use client'
 
-import { formatDayLong, formatTime, keys, minutesSinceClassStart, overlayClassStatus, setClassSubstitute, type ClassRow } from '@kog/core'
+import { formatDayLong, formatTime, keys, minutesSinceClassStart, noClassText, overlayClassStatus, setClassSubstitute, type ClassRow } from '@kog/core'
 import { Badge, Button, Card, cn, EmptyState, Sheet } from '@kog/ui'
 import { Ban, MoreVertical, Repeat, RotateCcw, UserX } from 'lucide-react'
 import dynamic from 'next/dynamic'
@@ -97,13 +97,15 @@ export default function ClassPage() {
     outbox.add({ type: 'class.conclude', classId: c.id })
     goNext()
   }
-  const cancelQuestion = c.date > today ? 'Marcar que não vai ter aula neste dia?' : 'Marcar que não houve aula neste dia?'
+  // Antes do horário da aula: "não haverá aula"; depois: "não houve aula".
+  const noClass = noClassText(c.date, c.start_time, today)
+  const cancelQuestion = noClass.question
   const cancel = () => {
     if (!window.confirm(cancelQuestion)) return
     outbox.add({ type: 'class.status', classId: c.id, status: 'cancelled' })
     goNext()
   }
-  // Pelo menu de opções: cancela e fica na aula (mostra "não houve aula" com a opção de reabrir).
+  // Pelo menu de opções: cancela e fica na aula (mostra que não houve/haverá aula, com a opção de reabrir).
   const cancelHere = () => {
     if (!window.confirm(cancelQuestion)) return
     outbox.add({ type: 'class.status', classId: c.id, status: 'cancelled' })
@@ -151,10 +153,10 @@ export default function ClassPage() {
               action={<Button variant="ghost" onPress={() => setTab('plano')}>Escrever o plano</Button>}
             >
               Até lá, você já pode adiantar o plano. Se não for haver aula,{' '}
-              <button type="button" className="font-bold text-accent underline" onClick={cancel}>marque que não vai ter</button>.
+              <button type="button" className="font-bold text-accent underline" onClick={cancel}>marque que não haverá aula</button>.
             </EmptyState>
           ) : status === 'cancelled' ? (
-            <EmptyState title="Não houve aula neste dia" action={<Button variant="ghost" onPress={reopen}>Reabrir aula</Button>} />
+            <EmptyState title={noClass.title} action={<Button variant="ghost" onPress={reopen}>Reabrir aula</Button>} />
           ) : (
             <>
               <RollCall klass={c} />
@@ -167,7 +169,7 @@ export default function ClassPage() {
                     </>
                   ) : (
                     <>
-                      <Button variant="plain" className="px-3 whitespace-nowrap" onPress={cancel}>Não houve</Button>
+                      <Button variant="plain" className="px-3 whitespace-nowrap" onPress={cancel}>{noClass.short}</Button>
                       <Button className="flex-1" onPress={conclude}>{inQueue ? 'Concluir · próxima' : 'Concluir chamada'}</Button>
                     </>
                   )}
@@ -189,7 +191,7 @@ export default function ClassPage() {
         klass={c}
         status={status}
         isMember={isMember}
-        isFuture={c.date > today}
+        noClassAction={noClass.action}
         onCancel={cancelHere}
         onReopen={() => { reopen(); setOptionsOpen(false) }}
       />
@@ -221,14 +223,14 @@ function SubstituteBanner({ klass, canChange, onChange }: { klass: ClassRow; can
 
 /** Menu da aula: cancelar ou reabrir, e passar a aula para outro professor. */
 function ClassOptions({
-  open, onClose, klass, status, isMember, isFuture, onCancel, onReopen,
+  open, onClose, klass, status, isMember, noClassAction, onCancel, onReopen,
 }: {
   open: boolean
   onClose: () => void
   klass: ClassRow
   status: ClassRow['status']
   isMember: boolean
-  isFuture: boolean
+  noClassAction: string
   onCancel: () => void
   onReopen: () => void
 }) {
@@ -286,7 +288,7 @@ function ClassOptions({
           <Button variant="ghost" block onPress={onReopen}><RotateCcw className="size-4" /> Reabrir aula</Button>
         ) : status === 'scheduled' ? (
           <Button variant="ghost" block onPress={onCancel}>
-            <Ban className="size-4" /> {isFuture ? 'Não vai ter aula neste dia' : 'Não houve aula neste dia'}
+            <Ban className="size-4" /> {noClassAction}
           </Button>
         ) : (
           <p className="text-sm text-dim">Chamada concluída. Para cancelar, reabra a chamada primeiro.</p>

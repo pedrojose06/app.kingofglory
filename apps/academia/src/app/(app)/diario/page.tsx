@@ -1,6 +1,6 @@
 'use client'
 
-import { concludeAcademyClass, deleteAcademyClass, formatDayLong, formatTime, setClassStatus, todayISO, type ClassStatus } from '@kog/core'
+import { concludeAcademyClass, deleteAcademyClass, formatDayLong, formatTime, noClassText, setClassStatus, todayISO, type ClassStatus } from '@kog/core'
 import { Badge, Button, EmptyState } from '@kog/ui'
 import { toast, toastError } from '@kog/web-kit'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -87,6 +87,8 @@ function DiaryClass({ id }: { id: string }) {
 
   const group = c.group_id ? groups.data?.find((g) => g.id === c.group_id) : undefined
   const future = c.date > today && c.status === 'scheduled'
+  // Antes do horário da aula: "não haverá aula"; depois: "não houve aula".
+  const noClass = noClassText(c.date, c.start_time, today)
   const cancelled = c.status === 'cancelled'
   const busy = conclude.isPending || setStatus.isPending || remove.isPending
   const extra = !c.schedule_id
@@ -127,9 +129,9 @@ function DiaryClass({ id }: { id: string }) {
                 <Button
                   variant="plain"
                   disabled={busy}
-                  onPress={() => window.confirm('Marcar que não houve aula neste dia?') && setStatus.mutate('cancelled')}
+                  onPress={() => window.confirm(noClass.question) && setStatus.mutate('cancelled')}
                 >
-                  Não houve aula
+                  {noClass.action}
                 </Button>
                 <Button loading={conclude.isPending} disabled={busy} onPress={() => conclude.mutate()}>Concluir chamada</Button>
               </>
@@ -144,15 +146,15 @@ function DiaryClass({ id }: { id: string }) {
         <EmptyState
           title="A chamada abre no dia da aula"
           action={
-            <Button variant="ghost" loading={busy} onPress={() => window.confirm('Marcar que não vai haver aula neste dia?') && setStatus.mutate('cancelled')}>
-              Não vai haver aula
+            <Button variant="ghost" loading={busy} onPress={() => window.confirm(noClass.question) && setStatus.mutate('cancelled')}>
+              {noClass.action}
             </Button>
           }
         >
           Você pode voltar aqui no dia para fazer a chamada e enviar a foto da turma.
         </EmptyState>
       ) : cancelled ? (
-        <EmptyState title="Não houve aula neste dia">Se a aula aconteceu, reabra para fazer a chamada.</EmptyState>
+        <EmptyState title={noClass.title}>Se mudou, reabra a aula para fazer a chamada.</EmptyState>
       ) : (
         <>
           <div role="tablist" className="mb-5 flex gap-1 border-b border-line">

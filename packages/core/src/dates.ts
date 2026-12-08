@@ -118,3 +118,24 @@ export function parseDateLoose(input: string): string | null {
   if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null
   return toISO(date)
 }
+
+/** Textos de "não teve aula": antes do horário da aula fala no futuro ("não haverá"), depois no passado ("não houve"). */
+export interface NoClassText {
+  /** Botão (com o dia): "Não haverá aula hoje", "Não houve aula neste dia". */
+  action: string
+  /** Botão curto, na barra da chamada: "Não haverá", "Não houve". */
+  short: string
+  /** Pergunta de confirmação. */
+  question: string
+  /** Título da aula cancelada. */
+  title: string
+}
+
+export function noClassText(date: string, startTime: string | null | undefined, today: string, now: Date = new Date()): NoClassText {
+  const minutes = minutesSinceClassStart(date, startTime, now)
+  const ahead = date > today || (date === today && minutes !== null && minutes < 0)
+  const day = date === today ? 'hoje' : 'neste dia'
+  return ahead
+    ? { action: `Não haverá aula ${day}`, short: 'Não haverá', question: `Marcar que não haverá aula ${day}?`, title: `Não haverá aula ${day}` }
+    : { action: `Não houve aula ${day}`, short: 'Não houve', question: `Marcar que não houve aula ${day}?`, title: `Não houve aula ${day}` }
+}

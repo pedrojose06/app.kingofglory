@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  concludeClass, formatDayLong, formatTime, isCounted, markAttendanceBatch, normalizeName, planToLines, setClassStatus, STATUS_LABEL, todayISO,
+  concludeClass, formatDayLong, formatTime, noClassText, isCounted, markAttendanceBatch, normalizeName, planToLines, setClassStatus, STATUS_LABEL, todayISO,
   type AttendanceMark, type AttendanceStatus, type ClassStatus,
 } from '@kog/core'
 import { Badge, Button, Card, EmptyState, Input } from '@kog/ui'
@@ -68,6 +68,8 @@ function SubstituteClassRoute() {
   if (!c) return <EmptyState title="Aula não encontrada." action={<BackLink />}>Ela pode ter voltado para o professor da aula.</EmptyState>
 
   const future = c.date > today && c.status === 'scheduled'
+  // Antes do horário da aula: "não haverá aula"; depois: "não houve aula".
+  const noClass = noClassText(c.date, c.start_time, today)
   const cancelled = c.status === 'cancelled'
   const busy = conclude.isPending || setStatus.isPending
 
@@ -94,8 +96,8 @@ function SubstituteClassRoute() {
               <Button variant="ghost" loading={busy} onPress={() => setStatus.mutate('scheduled')}>Reabrir chamada</Button>
             ) : (
               <>
-                <Button variant="plain" disabled={busy} onPress={() => window.confirm('Marcar que não houve aula neste dia?') && setStatus.mutate('cancelled')}>
-                  Não houve aula
+                <Button variant="plain" disabled={busy} onPress={() => window.confirm(noClass.question) && setStatus.mutate('cancelled')}>
+                  {noClass.action}
                 </Button>
                 <Button loading={conclude.isPending} disabled={busy} onPress={() => conclude.mutate()}>Concluir chamada</Button>
               </>
@@ -132,7 +134,7 @@ function SubstituteClassRoute() {
       ) : future ? (
         <EmptyState title="A chamada abre no dia da aula">Volte aqui no dia para fazer a chamada.</EmptyState>
       ) : cancelled ? (
-        <EmptyState title="Não houve aula neste dia">Se a aula aconteceu, reabra para fazer a chamada.</EmptyState>
+        <EmptyState title={noClass.title}>Se mudou, reabra a aula para fazer a chamada.</EmptyState>
       ) : (
         <RollCall classId={c.id} gymId={c.gym_id} />
       )}
