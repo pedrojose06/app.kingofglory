@@ -1,11 +1,12 @@
 // Envia os lembretes de chamada (ao substituto da aula, quando há, por push ou e-mail) e do plano de aula, o aviso de revisão do plano pelo mestre e o lembrete de aula
 // do aluno, por Web Push; o aviso de acesso aprovado ao aluno, por Web Push e e-mail; e o aviso ao professor de aluno
-// reconhecido numa graduação, por Web Push.
+// reconhecido numa graduação e o aviso ao professor que recebeu uma aula como substituto, por Web Push.
 //
 // Dois jeitos de chamar:
 //  - pg_cron ou banco (header x-cron-secret): envia os lembretes vencidos e as revisões pendentes, via
 //    claim_attendance_reminders(), claim_lesson_plan_reminders(), claim_plan_review_notifications(),
-//    claim_student_class_reminders(), claim_student_approval_notifications() e claim_graduation_notifications().
+//    claim_student_class_reminders(), claim_student_approval_notifications(), claim_graduation_notifications() e
+//    claim_substitute_notifications().
 //  - app (Authorization: Bearer <sessão>): envia uma notificação de teste aos aparelhos do próprio usuário.
 //
 // Deploy sem verificação de JWT (a função valida por conta própria):
@@ -18,7 +19,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 import { approvalEmail, substituteReminderEmail, type EmailMessage } from './email.ts'
-import { approvalMessage, graduationMessage, lessonPlanMessage, planReviewMessage, reminderMessage, studentClassMessage, substituteReminderMessage, type OpenClass, type PlanClass, type GraduationStudent, type PlanReview, type PushMessage } from './message.ts'
+import { approvalMessage, graduationMessage, lessonPlanMessage, planReviewMessage, reminderMessage, studentClassMessage, substituteAssignedMessage, substituteReminderMessage, type SubstituteAssigned, type OpenClass, type PlanClass, type GraduationStudent, type PlanReview, type PushMessage } from './message.ts'
 
 interface Subscription {
   id: string
@@ -67,9 +68,17 @@ interface ClaimedGraduation {
   subscriptions: Subscription[]
 }
 
+interface ClaimedSubstitute extends SubstituteAssigned {
+  profile_id: string
+  subscriptions: Subscription[]
+}
+
 interface ClaimedReview extends PlanReview {
   subscriptions: Subscription[]
 }
+
+/** Dia de hoje em São Paulo (YYYY-MM-DD). */
+const todaySP = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -157,16 +166,17 @@ Deno.serve(async (req) => {
     const { data: ok, error: checkError } = await admin.rpc('cron_secret_matches', { p_secret: cronHeader })
     if (checkError) return json({ error: checkError.message }, 500)
     if (!ok) return json({ error: 'unauthorized' }, 401)
-    const [attendance, plans, reviews, students, approvals, graduations] = await Promise.all([
+    const [attendance, plans, reviews, students, approvals, graduations, substitutes] = await Promise.all([
       admin.rpc('claim_attendance_reminders'),
       admin.rpc('claim_lesson_plan_reminders'),
       admin.rpc('claim_plan_review_notifications'),
       admin.rpc('claim_student_class_reminders'),
       admin.rpc('claim_student_approval_notifications'),
       admin.rpc('claim_graduation_notifications'),
+      admin.rpc('claim_substitute_notifications'),
     ])
     // Um claim que falhou não impede o envio dos outros (o que já foi marcado como enviado não se perde).
-    const error = attendance.error ?? plans.error ?? reviews.error ?? students.error ?? approvals.error ?? graduations.error
+    const error = attendance.error ?? plans.error ?? reviews.error ?? students.error ?? approvals.error ?? graduations.error ?? substitutes.error
     const approved = (approvals.data ?? []) as ClaimedApproval[]
     const claimed = (attendance.data ?? []) as Claimed[]
     const messages = [
@@ -179,6 +189,7 @@ Deno.serve(async (req) => {
       ...((students.data ?? []) as ClaimedStudent[]).map((c) => ({ to: c.subscriptions, msg: studentClassMessage(c.profile_id, c.classes) })),
       ...approved.filter((c) => c.subscriptions.length > 0).map((c) => ({ to: c.subscriptions, msg: approvalMessage(c.profile_id, c.gym) })),
       ...((graduations.data ?? []) as ClaimedGraduation[]).map((c) => ({ to: c.subscriptions, msg: graduationMessage(c.profile_id, c.students) })),
+      ...((substitutes.data ?? []) as ClaimedSubstitute[]).map((c) => ({ to: c.subscriptions, msg: substituteAssignedMessage(c, todaySP()) })),
     ]
     const totals = { reminders: messages.length, sent: 0, failed: 0, emails: 0 }
     for (const { to, msg } of messages) {

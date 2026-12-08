@@ -148,3 +148,29 @@ export function graduationMessage(profileId: string, students: GraduationStudent
     tag: `kog-graduation-${profileId}`,
   }
 }
+
+export interface SubstituteAssigned {
+  class_id: string
+  /** YYYY-MM-DD */
+  date: string
+  start_time: string | null
+  title: string
+  gym: string
+  instructor_name: string | null
+}
+
+const WEEKDAYS_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+
+/** Aula passada para o professor substituto; tocar abre a aula (plano e chamada). */
+export function substituteAssignedMessage(a: SubstituteAssigned, today: string): PushMessage {
+  const who = a.instructor_name?.trim().split(/\s+/)[0] || 'Um professor'
+  const weekday = WEEKDAYS_SHORT[new Date(`${a.date}T12:00:00Z`).getUTCDay()]
+  const day = a.date === today ? 'hoje' : `${weekday} ${shortDate(a.date)}`
+  const aula = [day, a.start_time, a.gym].filter(Boolean).join(' · ')
+  return {
+    title: 'Você vai dar uma aula',
+    body: `${who} passou para você a aula de ${aula}. Você pode escrever o plano e fazer a chamada.`,
+    url: `/aula?id=${a.class_id}`,
+    tag: `kog-substitute-${a.class_id}`,
+  }
+}
