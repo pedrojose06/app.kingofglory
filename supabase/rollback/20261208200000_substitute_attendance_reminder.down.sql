@@ -1,2 +1,0 @@
--- Desfaz 20261208200000_substitute_attendance_reminder: volta a definição anterior de claim_attendance_reminders
--- (lembrete sempre para o professor do lembrete). Copie a função de 20261114021556_attendance_reminders.sql.
