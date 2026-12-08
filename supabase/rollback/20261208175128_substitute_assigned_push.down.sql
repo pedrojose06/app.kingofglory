@@ -1,4 +1,4 @@
--- Desfaz 20261208210000_substitute_assigned_push. Antes, publique a Edge Function sem claim_substitute_notifications.
+-- Desfaz 20261208175128_substitute_assigned_push. Antes, publique a Edge Function sem claim_substitute_notifications.
 -- Para voltar classes_substitute_guard e dispatch_attendance_reminders, copie as definições de
 -- 20261208172208_class_substitute_academy.sql e 20261116024036_plan_review_push.sql (+ as que vieram depois).
 
