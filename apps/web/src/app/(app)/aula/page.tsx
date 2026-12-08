@@ -246,7 +246,12 @@ function ClassOptions({
   if (picking) {
     return (
       <Sheet open={open} onClose={close} title="Quem vai dar esta aula?">
-        {instructors.isPending ? (
+        {instructors.isError ? (
+          <div className="py-4 text-center text-sm text-dim">
+            <p>Não foi possível carregar os professores.</p>
+            <Button variant="ghost" size="sm" className="mt-2" onPress={() => instructors.refetch()}>Tentar de novo</Button>
+          </div>
+        ) : instructors.isPending ? (
           <Loading />
         ) : candidates.length === 0 ? (
           <p className="py-4 text-center text-sm text-dim">Nenhum outro professor na equipe.</p>
