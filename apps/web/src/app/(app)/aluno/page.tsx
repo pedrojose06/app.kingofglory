@@ -296,13 +296,28 @@ export default function StudentPage() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-text">{rank ? `${rank.grade}º · ${rank.name}` : 'Grau'}</span>
                     <span className="block truncate text-xs text-dim">{formatDateBR(g.graduated_at)}{g.notes ? ` · ${g.notes}` : ''}</span>
-                    {recap && !attendance.isPending ? (
-                      <span className="block truncate text-xs text-soft">
-                        {formatMonthsSpan(recap.months)} de treino
-                        {recap.attendance != null ? ` · ${recap.attendance === 1 ? '1 presença' : `${recap.attendance} presenças`}` : ''}
-                        {recap.first ? ' desde o início' : ' desde a anterior'}
-                      </span>
-                    ) : null}
+                    {recap && !attendance.isPending ? (() => {
+                      // Requisito do grau recebido (configuração atual dos graus).
+                      const minMonths = rank?.min_months ?? null
+                      const needed = rank?.required_classes == null ? null : Math.ceil((rank.required_classes * (rank.min_percent ?? 100)) / 100)
+                      const short = (ok: boolean) => (ok ? '' : 'text-warning')
+                      return (
+                        <span className="block truncate text-xs text-soft">
+                          {minMonths != null
+                            ? <span className={short(recap.months >= minMonths)}>{recap.months} de {minMonths} meses</span>
+                            : <>{formatMonthsSpan(recap.months)} de treino</>}
+                          {recap.attendance != null ? (
+                            <>
+                              {' · '}
+                              {needed != null
+                                ? <span className={short(recap.attendance >= needed)}>{recap.attendance}/{needed} presenças</span>
+                                : recap.attendance === 1 ? '1 presença' : `${recap.attendance} presenças`}
+                            </>
+                          ) : null}
+                          {recap.first ? ' desde o início' : ' desde a anterior'}
+                        </span>
+                      )
+                    })() : null}
                   </span>
                   <button type="button" className="h-9 px-2 text-xs font-bold uppercase tracking-[0.1em] text-danger" onClick={() => window.confirm('Remover esta graduação?') && removeGraduation.mutate(g)}>
                     Remover
