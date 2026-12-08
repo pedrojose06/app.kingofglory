@@ -38,6 +38,23 @@ export function reminderMessage(reminderId: string, classes: OpenClass[]): PushM
   }
 }
 
+/**
+ * Lembrete de chamada para o substituto: sai no horário do lembrete do professor da aula.
+ * A tag inclui o substituto, para não substituir o aviso do professor no mesmo aparelho.
+ */
+export function substituteReminderMessage(reminderId: string, profileId: string, classes: (OpenClass & { class_id: string | null })[]): PushMessage {
+  const one = classes.length === 1
+  const only = one ? classes[0]! : null
+  return {
+    title: one ? 'Falta a chamada da aula que você está dando' : `Falta fazer ${classes.length} chamadas`,
+    body: only
+      ? `Você está substituindo na aula de hoje (${label(only)}). Ela ainda está sem chamada.`
+      : `Aulas de hoje que você está substituindo, sem chamada: ${joinList(classes.map(label))}.`,
+    url: only?.class_id ? `/aula?id=${only.class_id}` : '/',
+    tag: `kog-reminder-${reminderId}-${profileId}`,
+  }
+}
+
 /** Lembrete do plano de aula: um aviso por professor por dia; tocar abre o plano (uma aula) ou a tela Hoje. */
 export function lessonPlanMessage(profileId: string, classes: PlanClass[]): PushMessage {
   const one = classes.length === 1

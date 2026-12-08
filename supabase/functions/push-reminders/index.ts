@@ -1,4 +1,4 @@
-// Envia os lembretes de chamada e do plano de aula, o aviso de revisão do plano pelo mestre e o lembrete de aula
+// Envia os lembretes de chamada (ao substituto da aula, quando há, por push ou e-mail) e do plano de aula, o aviso de revisão do plano pelo mestre e o lembrete de aula
 // do aluno, por Web Push; o aviso de acesso aprovado ao aluno, por Web Push e e-mail; e o aviso ao professor de aluno
 // reconhecido numa graduação, por Web Push.
 //
@@ -17,8 +17,8 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
-import { approvalEmail, type EmailMessage } from './email.ts'
-import { approvalMessage, graduationMessage, lessonPlanMessage, planReviewMessage, reminderMessage, studentClassMessage, type OpenClass, type PlanClass, type GraduationStudent, type PlanReview, type PushMessage } from './message.ts'
+import { approvalEmail, substituteReminderEmail, type EmailMessage } from './email.ts'
+import { approvalMessage, graduationMessage, lessonPlanMessage, planReviewMessage, reminderMessage, studentClassMessage, substituteReminderMessage, type OpenClass, type PlanClass, type GraduationStudent, type PlanReview, type PushMessage } from './message.ts'
 
 interface Subscription {
   id: string
@@ -29,7 +29,15 @@ interface Subscription {
 
 interface Claimed {
   reminder_id: string
-  classes: OpenClass[]
+  /** Quem recebe: o professor do lembrete ou, na aula com substituto, o substituto. */
+  profile_id: string
+  substitute: boolean
+  /** Tem conta de professor no app (senão é da equipe do sistema da academia). */
+  instructor: boolean
+  name: string | null
+  /** Só para o substituto: e-mail para quem não tem notificação no aparelho. */
+  email: string | null
+  classes: (OpenClass & { class_id: string | null })[]
   subscriptions: Subscription[]
 }
 
@@ -160,8 +168,12 @@ Deno.serve(async (req) => {
     // Um claim que falhou não impede o envio dos outros (o que já foi marcado como enviado não se perde).
     const error = attendance.error ?? plans.error ?? reviews.error ?? students.error ?? approvals.error ?? graduations.error
     const approved = (approvals.data ?? []) as ClaimedApproval[]
+    const claimed = (attendance.data ?? []) as Claimed[]
     const messages = [
-      ...((attendance.data ?? []) as Claimed[]).map((c) => ({ to: c.subscriptions, msg: reminderMessage(c.reminder_id, c.classes) })),
+      ...claimed.filter((c) => c.subscriptions.length > 0).map((c) => ({
+        to: c.subscriptions,
+        msg: c.substitute ? substituteReminderMessage(c.reminder_id, c.profile_id, c.classes) : reminderMessage(c.reminder_id, c.classes),
+      })),
       ...((plans.data ?? []) as ClaimedPlan[]).map((c) => ({ to: c.subscriptions, msg: lessonPlanMessage(c.profile_id, c.classes) })),
       ...((reviews.data ?? []) as ClaimedReview[]).map((c) => ({ to: c.subscriptions, msg: planReviewMessage(c) })),
       ...((students.data ?? []) as ClaimedStudent[]).map((c) => ({ to: c.subscriptions, msg: studentClassMessage(c.profile_id, c.classes) })),
@@ -177,6 +189,11 @@ Deno.serve(async (req) => {
     // E-mail depois do push: um servidor de e-mail lento não atrasa os avisos.
     for (const c of approved) {
       if (c.email && (await sendEmail(approvalEmail({ to: c.email, name: c.name, gym: c.gym })))) totals.emails++
+    }
+    // Substituto sem notificação no aparelho (a equipe do sistema da academia não instala o app): lembrete por e-mail.
+    for (const c of claimed) {
+      if (!c.substitute || !c.email || c.subscriptions.length > 0) continue
+      if (await sendEmail(substituteReminderEmail({ to: c.email, name: c.name, instructor: c.instructor, classes: c.classes }))) totals.emails++
     }
     return error ? json({ ...totals, error: error.message }, 500) : json(totals)
   }
