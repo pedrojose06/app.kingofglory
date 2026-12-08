@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { planShareText } from './data/plan-share'
 import {
-  absenceAlerts, addDays, missedGraduationLabel, analyzeTurnout, buildImportPlan, diffReminders, enqueue, formatDayLong, graduationStatus, missingLabel, monthsBetween, nextBatch, overlayAttendance,
+  absenceAlerts, addDays, graduationRecaps, missedGraduationLabel, analyzeTurnout, buildImportPlan, diffReminders, enqueue, formatDayLong, graduationStatus, missingLabel, monthsBetween, nextBatch, overlayAttendance,
   overlayClassStatus, parseAttendanceExport, planHasContent, upcomingClasses, parseCsv, parseDateLoose, toCsv, toReminderPlan, todayISO, weekdayOf, welchT, attendanceStats,
   type AbsenceStreak, type Attendance, type ClassRow, type ClassSchedule, type AttendanceReminder, type ClassTurnout, type OutboxItem, type OutboxOp, type Rank,
 } from './index'
@@ -371,5 +371,33 @@ describe('planShareText', () => {
     expect(planShareText({ gymName: 'Panobianco', date: '2026-11-20' }, '2026-11-19')).toBe(
       'Mestre, segue o plano de aula de sexta (20/11) na Panobianco para aprovação:',
     )
+  })
+})
+
+describe('graduationRecaps', () => {
+  const student = { started_on: '2025-01-10', created_at: '2025-01-10T00:00:00Z', opening_present: 0, opening_from: null, opening_until: null, opening_after_grad: null }
+  const att = (date: string, status = 'present', credits = 1, carried_over_at: string | null = null) => ({ date, status, credits, carried_over_at })
+  const grad = (id: string, graduated_at: string) => ({ id, graduated_at, created_at: `${graduated_at}T12:00:00Z` })
+
+  it('conta tempo e presenças desde a graduação anterior', () => {
+    const r = graduationRecaps(
+      [grad('b', '2026-01-20'), grad('a', '2025-07-15')],
+      [att('2025-02-01'), att('2025-07-15', 'late'), att('2025-07-16'), att('2025-08-01', 'absent'), att('2025-09-01', 'present', 2), att('2026-02-01')],
+      student,
+    )
+    expect(r.get('a')).toEqual({ from: '2025-01-10', first: true, months: 6, attendance: 2 })
+    expect(r.get('b')).toEqual({ from: '2025-07-15', first: false, months: 6, attendance: 3 })
+  })
+
+  it('soma o saldo inicial na primeira graduação depois dele', () => {
+    const s = { ...student, opening_present: 40, opening_from: '2024-01-01', opening_until: '2025-01-01' }
+    const r = graduationRecaps([grad('a', '2025-03-01')], [att('2025-02-01')], s)
+    expect(r.get('a')).toMatchObject({ from: '2024-01-01', months: 14, attendance: 41 })
+  })
+
+  it('não inventa presenças de graduação dentro do período do saldo', () => {
+    const s = { ...student, opening_present: 40, opening_from: '2024-01-01', opening_until: '2025-01-01' }
+    const r = graduationRecaps([grad('a', '2024-06-01')], [], s)
+    expect(r.get('a')?.attendance).toBeNull()
   })
 })

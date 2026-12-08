@@ -1,6 +1,6 @@
 import { formatDateBR, formatMonth, monthsBetween } from '../dates'
 import { addMonths } from './billing'
-import type { Rank, StudentProgress } from '../types'
+import type { Attendance, Graduation, Rank, Student, StudentProgress } from '../types'
 
 export type RankTrack = 'adulto' | 'infantil'
 export const RANK_TRACKS: readonly RankTrack[] = ['adulto', 'infantil']
@@ -237,4 +237,66 @@ export function missedGraduationLabel(s: GraduationStatus): string | null {
   const when = s.earliestMonth ? formatMonth(s.earliestMonth) : null
   return `Não dá tempo para a graduação de ${formatDateBR(s.missedOn)}: o próximo grau pede ${s.monthsNeeded} meses desde a última graduação.` +
     (when ? ` Previsão: ${when} (data a definir).` : '')
+}
+
+export interface GraduationRecap {
+  /** Início da contagem: graduação anterior ou começo do aluno. */
+  from: string
+  /** Primeira graduação: conta desde o começo do aluno. */
+  first: boolean
+  /** Meses completos entre o início e a graduação. */
+  months: number
+  /** Presenças (com vales) contadas como o student_progress conta; null = o saldo inicial não deixa separar. */
+  attendance: number | null
+}
+
+/**
+ * Quanto tempo de treino e quantas presenças o aluno tinha em cada graduação, contando desde a
+ * graduação anterior (ou desde o começo, na primeira). Presença no dia da graduação conta para ela,
+ * como em student_progress. Chave: id da graduação.
+ */
+export function graduationRecaps(
+  graduations: readonly Pick<Graduation, 'id' | 'graduated_at' | 'created_at'>[],
+  attendance: readonly Pick<Attendance, 'date' | 'status' | 'credits' | 'carried_over_at'>[],
+  student: Pick<Student, 'started_on' | 'created_at'> & Partial<Pick<Student, 'opening_present' | 'opening_from' | 'opening_until' | 'opening_after_grad'>>,
+): Map<string, GraduationRecap> {
+  const present = attendance.filter((a) => !a.carried_over_at && (a.status === 'present' || a.status === 'late'))
+  const openingPresent = student.opening_present ?? 0
+  const openingFrom = student.opening_from ?? student.opening_until ?? null
+  const openingUntil = student.opening_until ?? student.opening_from ?? null
+  const firstDay = [student.started_on ?? student.created_at.slice(0, 10), openingFrom, ...present.map((a) => a.date)]
+    .filter((d): d is string => !!d)
+    .reduce((a, b) => (b < a ? b : a))
+
+  const sorted = [...graduations].sort((a, b) => a.graduated_at.localeCompare(b.graduated_at) || a.created_at.localeCompare(b.created_at))
+  const out = new Map<string, GraduationRecap>()
+  sorted.forEach((g, i) => {
+    const prev = i > 0 ? sorted[i - 1]!.graduated_at : null
+    const from = prev ?? firstDay
+    let count: number | null = present
+      .filter((a) => (prev == null || a.date > prev) && a.date <= g.graduated_at)
+      .reduce((sum, a) => sum + (a.credits ?? 1), 0)
+    if (openingPresent > 0 && openingUntil) {
+      if (g.graduated_at < openingUntil) {
+        // Graduou durante o período do saldo: as presenças dele não têm data.
+        if (openingFrom == null || g.graduated_at >= openingFrom) count = null
+      } else if (prev == null || prev < openingUntil) {
+        if (prev == null || (openingFrom != null && prev < openingFrom)) count += openingPresent
+        else if (student.opening_after_grad != null) count += Math.min(student.opening_after_grad, openingPresent)
+        else count = null
+      }
+    }
+    out.set(g.id, { from, first: prev == null, months: monthsBetween(from, g.graduated_at), attendance: count })
+  })
+  return out
+}
+
+/** "1 ano e 3 meses", "8 meses", "menos de 1 mês". */
+export function formatMonthsSpan(months: number): string {
+  if (months < 1) return 'menos de 1 mês'
+  const y = Math.floor(months / 12)
+  const m = months % 12
+  const years = y === 0 ? '' : y === 1 ? '1 ano' : `${y} anos`
+  const rest = m === 0 ? '' : m === 1 ? '1 mês' : `${m} meses`
+  return [years, rest].filter(Boolean).join(' e ')
 }

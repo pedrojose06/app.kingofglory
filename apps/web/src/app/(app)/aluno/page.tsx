@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  addGraduation, attendanceStats, birthDatePending, deleteGraduation, firstIssue, formatDateBR, formatMonth, graduationInput, graduationStatus, missedGraduationLabel,
+  addGraduation, attendanceStats, formatMonthsSpan, graduationRecaps, birthDatePending, deleteGraduation, firstIssue, formatDateBR, formatMonth, graduationInput, graduationStatus, missedGraduationLabel,
   guardianTermStatus, keys, missingLabel, ranksOfTrack, setImageConsent, trackOf, updateStudent, walkInLabel, type Graduation,
 } from '@kog/core'
 import { Badge, Button, Card, Chip, DateInput, EmptyState, Field, Input, ProgressBar, RankBand, Select, Sheet } from '@kog/ui'
@@ -44,6 +44,10 @@ export default function StudentPage() {
     [progress.data, ranks.data, student, id, today, schedule.data],
   )
   const stats = useMemo(() => attendanceStats(attendance.data ?? [], gymName), [attendance.data, gymName])
+  const recaps = useMemo(
+    () => (student ? graduationRecaps(graduations.data ?? [], attendance.data ?? [], student) : new Map()),
+    [graduations.data, attendance.data, student],
+  )
   const rankOf = (rankId: string) => ranks.data?.find((r) => r.id === rankId)
   const trackRanks = useMemo(() => ranksOfTrack(ranks.data ?? [], trackOf(student)), [ranks.data, student])
   // Infantil: o Branco não pode ser pulado.
@@ -285,12 +289,20 @@ export default function StudentPage() {
           <Card className="divide-y divide-line">
             {(graduations.data ?? []).map((g) => {
               const rank = rankOf(g.rank_id)
+              const recap = recaps.get(g.id)
               return (
                 <div key={g.id} className="flex items-center gap-3 px-3 py-2.5">
                   {rank ? <RankBand colors={rank.colors} /> : null}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-text">{rank ? `${rank.grade}º · ${rank.name}` : 'Grau'}</span>
                     <span className="block truncate text-xs text-dim">{formatDateBR(g.graduated_at)}{g.notes ? ` · ${g.notes}` : ''}</span>
+                    {recap && !attendance.isPending ? (
+                      <span className="block truncate text-xs text-soft">
+                        {formatMonthsSpan(recap.months)} de treino
+                        {recap.attendance != null ? ` · ${recap.attendance === 1 ? '1 presença' : `${recap.attendance} presenças`}` : ''}
+                        {recap.first ? ' desde o início' : ' desde a anterior'}
+                      </span>
+                    ) : null}
                   </span>
                   <button type="button" className="h-9 px-2 text-xs font-bold uppercase tracking-[0.1em] text-danger" onClick={() => window.confirm('Remover esta graduação?') && removeGraduation.mutate(g)}>
                     Remover
