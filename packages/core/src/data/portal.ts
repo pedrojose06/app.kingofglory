@@ -34,7 +34,8 @@ export interface StudentPortal {
   /** Data marcada da próxima graduação da academia. Ausente em dados antigos do cache. */
   next_graduation_on?: string | null
   progress: StudentProgress | null
-  graduations: { rank_id: string; graduated_at: string }[]
+  /** score e feedback: nota e observação do professor (ausentes em dados antigos do cache). */
+  graduations: { rank_id: string; graduated_at: string; score?: number | null; feedback?: string | null }[]
   /** Graus da trilha do aluno. */
   ranks: Rank[]
   attendance: PortalAttendance[]

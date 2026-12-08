@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  STUDENT_SIGNUP_PATH, acceptImageConsent, attendanceStats, getMySignupRequest, claimStudentAccount, formatDateBR, getMyFacePhotoUrl, getMyStudentAccount, getMyStudentPortal, hasAccountConsent,
+  STUDENT_SIGNUP_PATH, acceptImageConsent, attendanceStats, getMySignupRequest, claimStudentAccount, formatDateBR, formatScore, getMyFacePhotoUrl, getMyStudentAccount, getMyStudentPortal, hasAccountConsent,
   monthsBetween, formatDayShort, formatMonth, formatTime, getStudentPortal, graduationStatus, isCounted,
   keys, missingLabel, missedGraduationLabel, trackOf, uploadSignupPhoto, walkInLabel, type StudentPortal,
 } from '@kog/core'
@@ -499,10 +499,14 @@ function PortalView({ data, updatedAt, offline, top, bottom, photoUrl, onSignOut
             {data.graduations.map((g) => {
               const rank = rankById.get(g.rank_id)
               return (
-                <div key={g.rank_id} className="flex items-center gap-3 px-3 py-2.5">
-                  {rank ? <RankBand colors={rank.colors} /> : null}
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-text">{rank?.name ?? 'Grau'}</span>
-                  <span className="text-xs text-dim">{formatDateBR(g.graduated_at)}</span>
+                <div key={g.rank_id} className="px-3 py-2.5">
+                  <div className="flex items-center gap-3">
+                    {rank ? <RankBand colors={rank.colors} /> : null}
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-text">{rank?.name ?? 'Grau'}</span>
+                    {g.score != null ? <span className="text-xs font-bold text-accent">Nota {formatScore(g.score)}</span> : null}
+                    <span className="text-xs text-dim">{formatDateBR(g.graduated_at)}</span>
+                  </div>
+                  {g.feedback ? <p className="mt-1.5 whitespace-pre-line break-words text-xs text-soft">“{g.feedback}”</p> : null}
                 </div>
               )
             })}

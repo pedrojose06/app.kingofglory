@@ -1,10 +1,10 @@
 'use client'
 
 import {
-  addGraduation, attendanceStats, formatMonthsSpan, graduationRecaps, birthDatePending, deleteGraduation, firstIssue, formatDateBR, formatMonth, graduationInput, graduationStatus, missedGraduationLabel,
+  addGraduation, attendanceStats, formatScore, graduationEditInput, updateGraduation, formatMonthsSpan, graduationRecaps, birthDatePending, deleteGraduation, firstIssue, formatDateBR, formatMonth, graduationInput, graduationStatus, missedGraduationLabel,
   guardianTermStatus, keys, missingLabel, ranksOfTrack, setImageConsent, trackOf, updateStudent, walkInLabel, type Graduation,
 } from '@kog/core'
-import { Badge, Button, Card, Chip, DateInput, EmptyState, Field, Input, ProgressBar, RankBand, Select, Sheet } from '@kog/ui'
+import { Badge, Button, Card, Chip, DateInput, EmptyState, Field, Input, ProgressBar, RankBand, Select, Sheet, Textarea } from '@kog/ui'
 import { Pencil } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Section, StatusBadge, StudentAvatar, studentSince, useParam } from '@/components/common'
@@ -36,6 +36,10 @@ export default function StudentPage() {
   const [gradDate, setGradDate] = useState(today)
   const [gradNotes, setGradNotes] = useState('')
   const [showAll, setShowAll] = useState(false)
+  const [editing, setEditing] = useState<Graduation | null>(null)
+  const [editDate, setEditDate] = useState('')
+  const [editScore, setEditScore] = useState('')
+  const [editFeedback, setEditFeedback] = useState('')
 
   const student = students.data?.find((s) => s.id === id)
   const gymName = gyms.data?.find((g) => g.id === student?.gym_id)?.name ?? 'Academia'
@@ -66,7 +70,27 @@ export default function StudentPage() {
       toast('Graduação registrada')
     },
   )
-  const removeGraduation = useSave((g: Graduation) => deleteGraduation(db(), g.id), invalidate)
+  const removeGraduation = useSave((g: Graduation) => deleteGraduation(db(), g.id), invalidate, () => setEditing(null))
+  const saveGraduation = useSave(
+    async () => {
+      if (!editing) return
+      const raw = editScore.trim().replace(',', '.')
+      const parsed = graduationEditInput.safeParse({ graduated_at: editDate, score: raw === '' ? null : Number(raw), feedback: editFeedback })
+      if (!parsed.success) throw new Error(firstIssue(parsed.error))
+      await updateGraduation(db(), editing.id, parsed.data)
+    },
+    invalidate,
+    () => {
+      setEditing(null)
+      toast('Graduação atualizada')
+    },
+  )
+  const openEdit = (g: Graduation) => {
+    setEditDate(g.graduated_at)
+    setEditScore(g.score == null ? '' : formatScore(g.score))
+    setEditFeedback(g.feedback ?? '')
+    setEditing(g)
+  }
   const setActive = useSave((active: boolean) => updateStudent(db(), id, { active }), invalidate)
   const setConsent = useSave((consented: boolean) => setImageConsent(db(), id, consented), invalidate)
 
@@ -318,10 +342,10 @@ export default function StudentPage() {
                         </span>
                       )
                     })() : null}
+                    {g.score != null ? <span className="mt-1 block text-xs font-bold text-accent">Nota {formatScore(g.score)}</span> : null}
+                    {g.feedback ? <span className="mt-0.5 block whitespace-pre-line break-words text-xs text-soft">“{g.feedback}”</span> : null}
                   </span>
-                  <button type="button" className="h-9 px-2 text-xs font-bold uppercase tracking-[0.1em] text-danger" onClick={() => window.confirm('Remover esta graduação?') && removeGraduation.mutate(g)}>
-                    Remover
-                  </button>
+                  <Button variant="ghost" size="sm" className="self-start" onPress={() => openEdit(g)} aria-label="Editar graduação"><Pencil className="size-4" /></Button>
                 </div>
               )
             })}
@@ -387,10 +411,29 @@ export default function StudentPage() {
           <Field label="Data da graduação" hint="A contagem de treinos para o próximo grau recomeça depois desta data.">
             <DateInput value={gradDate} max={today} onChange={(e) => setGradDate(e.target.value)} />
           </Field>
-          <Field label="Observação">
+          <Field label="Anotação interna" hint="Só a equipe vê. Nota e observação para o aluno: no lápis da graduação, depois de registrar.">
             <Input value={gradNotes} onChange={(e) => setGradNotes(e.target.value)} />
           </Field>
           <Button block loading={graduate.isPending} onPress={() => graduate.mutate()}>Confirmar graduação</Button>
+        </div>
+      </Sheet>
+
+      <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing ? `Editar ${rankOf(editing.rank_id)?.name ?? 'graduação'}` : 'Editar graduação'}>
+        <div className="space-y-3">
+          <Field label="Data da graduação" hint="Mudar a data muda a contagem de treinos para o próximo grau.">
+            <DateInput value={editDate} max={today} onChange={(e) => setEditDate(e.target.value)} />
+          </Field>
+          <Field label="Nota (0 a 10)" hint="O aluno vê a nota na área dele. Deixe vazio para não dar nota.">
+            <Input inputMode="decimal" placeholder="Ex.: 8,5" value={editScore} onChange={(e) => setEditScore(e.target.value)} />
+          </Field>
+          <Field label="Observação para o aluno" hint="Aparece para o aluno junto da graduação.">
+            <Textarea rows={4} maxLength={1000} placeholder="Ex.: ótima evolução na guarda; focar em quedas." value={editFeedback} onChange={(e) => setEditFeedback(e.target.value)} />
+          </Field>
+          {editing?.notes ? <p className="text-xs text-dim">Anotação interna: {editing.notes}</p> : null}
+          <Button block loading={saveGraduation.isPending} onPress={() => saveGraduation.mutate()}>Salvar</Button>
+          <Button variant="danger" block loading={removeGraduation.isPending} onPress={() => editing && window.confirm('Remover esta graduação?') && removeGraduation.mutate(editing)}>
+            Remover graduação
+          </Button>
         </div>
       </Sheet>
     </Page>

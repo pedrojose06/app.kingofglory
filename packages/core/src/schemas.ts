@@ -84,6 +84,14 @@ export const graduationInput = z.object({
 })
 export type GraduationInput = z.infer<typeof graduationInput>
 
+/** Edição de uma graduação pelo professor. Nota e observação aparecem para o aluno. */
+export const graduationEditInput = z.object({
+  graduated_at: isoDate,
+  score: z.number('Nota inválida').min(0, 'A nota vai de 0 a 10').max(10, 'A nota vai de 0 a 10').nullable(),
+  feedback: z.string().trim().max(1000, 'Observação muito longa (máx. 1000 caracteres)').transform((v) => v || null).nullable(),
+})
+export type GraduationEditInput = z.infer<typeof graduationEditInput>
+
 /** Primeira mensagem de erro de um ZodError, para exibir em formulários simples. */
 export function firstIssue(error: z.ZodError): string {
   return error.issues[0]?.message ?? 'Dados inválidos'

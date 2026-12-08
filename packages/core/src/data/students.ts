@@ -1,4 +1,4 @@
-import type { GraduationInput, RankRequirementInput, StudentInput } from '../schemas'
+import type { GraduationEditInput, GraduationInput, RankRequirementInput, StudentInput } from '../schemas'
 import type { Db, Graduation, Rank, Student, StudentProgress } from '../types'
 import type { RankTrack } from '../domain/graduation'
 import { fetchAll, unwrap } from './util'
@@ -66,6 +66,10 @@ export async function addGraduation(db: Db, input: GraduationInput): Promise<voi
       { onConflict: 'student_id,rank_id' },
     ),
   )
+}
+
+export async function updateGraduation(db: Db, id: string, input: GraduationEditInput): Promise<void> {
+  unwrap(await db.from('student_graduations').update(input).eq('id', id).select('id').single())
 }
 
 export async function deleteGraduation(db: Db, id: string): Promise<void> {

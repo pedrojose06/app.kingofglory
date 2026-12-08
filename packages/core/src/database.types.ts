@@ -1189,14 +1189,14 @@ isOneToOne: true
                   ]
                 },"student_graduations": {
                   Row: {
-                    "created_at": string,"graduated_at": string,"id": string,"notes": string | null,"rank_id": string,"recorded_by": string,"student_id": string
+                    "created_at": string,"feedback": string | null,"graduated_at": string,"id": string,"notes": string | null,"rank_id": string,"recorded_by": string,"score": number | null,"student_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"graduated_at": string,"id"?: string,"notes"?: string | null,"rank_id": string,"recorded_by"?: string,"student_id": string
+                    "created_at"?: string,"feedback"?: string | null,"graduated_at": string,"id"?: string,"notes"?: string | null,"rank_id": string,"recorded_by"?: string,"score"?: number | null,"student_id": string
                   }
                   Update: {
-                    "created_at"?: string,"graduated_at"?: string,"id"?: string,"notes"?: string | null,"rank_id"?: string,"recorded_by"?: string,"student_id"?: string
+                    "created_at"?: string,"feedback"?: string | null,"graduated_at"?: string,"id"?: string,"notes"?: string | null,"rank_id"?: string,"recorded_by"?: string,"score"?: number | null,"student_id"?: string
                   }
                   Relationships: [
                     {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { planShareText } from './data/plan-share'
 import {
-  absenceAlerts, addDays, graduationRecaps, missedGraduationLabel, analyzeTurnout, buildImportPlan, diffReminders, enqueue, formatDayLong, graduationStatus, missingLabel, monthsBetween, nextBatch, overlayAttendance,
+  absenceAlerts, addDays, formatScore, graduationEditInput, graduationRecaps, missedGraduationLabel, analyzeTurnout, buildImportPlan, diffReminders, enqueue, formatDayLong, graduationStatus, missingLabel, monthsBetween, nextBatch, overlayAttendance,
   overlayClassStatus, parseAttendanceExport, planHasContent, upcomingClasses, parseCsv, parseDateLoose, toCsv, toReminderPlan, todayISO, weekdayOf, welchT, attendanceStats,
   type AbsenceStreak, type Attendance, type ClassRow, type ClassSchedule, type AttendanceReminder, type ClassTurnout, type OutboxItem, type OutboxOp, type Rank,
 } from './index'
@@ -376,7 +376,7 @@ describe('planShareText', () => {
 
 describe('graduationRecaps', () => {
   const student = { started_on: '2025-01-10', created_at: '2025-01-10T00:00:00Z', opening_present: 0, opening_from: null, opening_until: null, opening_after_grad: null }
-  const att = (date: string, status = 'present', credits = 1, carried_over_at: string | null = null) => ({ date, status, credits, carried_over_at })
+  const att = (date: string, status: 'present' | 'late' | 'absent' = 'present', credits = 1, carried_over_at: string | null = null) => ({ date, status, credits, carried_over_at })
   const grad = (id: string, graduated_at: string) => ({ id, graduated_at, created_at: `${graduated_at}T12:00:00Z` })
 
   it('conta tempo e presenças desde a graduação anterior', () => {
@@ -399,5 +399,14 @@ describe('graduationRecaps', () => {
     const s = { ...student, opening_present: 40, opening_from: '2024-01-01', opening_until: '2025-01-01' }
     const r = graduationRecaps([grad('a', '2024-06-01')], [], s)
     expect(r.get('a')?.attendance).toBeNull()
+  })
+})
+
+describe('graduationEditInput', () => {
+  it('aceita nota de 0 a 10 e limpa observação vazia', () => {
+    expect(graduationEditInput.parse({ graduated_at: '2026-12-06', score: 8.5, feedback: '  ' })).toEqual({ graduated_at: '2026-12-06', score: 8.5, feedback: null })
+    expect(graduationEditInput.safeParse({ graduated_at: '2026-12-06', score: 11, feedback: null }).success).toBe(false)
+    expect(formatScore(8.5)).toBe('8,5')
+    expect(formatScore(9)).toBe('9')
   })
 })

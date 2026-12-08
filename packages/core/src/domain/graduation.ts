@@ -300,3 +300,6 @@ export function formatMonthsSpan(months: number): string {
   const rest = m === 0 ? '' : m === 1 ? '1 mês' : `${m} meses`
   return [years, rest].filter(Boolean).join(' e ')
 }
+
+/** Nota da graduação: 8.5 → "8,5", 9 → "9". */
+export const formatScore = (score: number): string => String(Math.round(score * 10) / 10).replace('.', ',')
