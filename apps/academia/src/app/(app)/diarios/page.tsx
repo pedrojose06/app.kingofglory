@@ -4,7 +4,7 @@ import {
   addDays, type ClassRow, type ClassSchedule, formatDateBR, formatDayLong, formatTime, groupByDate, todayISO, weekOf, WEEKDAYS,
 } from '@kog/core'
 import { Badge, Button, Card, EmptyState, Select } from '@kog/ui'
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Repeat } from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Suspense, useMemo, useState } from 'react'
@@ -13,7 +13,7 @@ import { GroupTag } from '@/components/kit'
 import { PageHeader } from '@/components/shell'
 import { ErrorState, Loading } from '@/components/states'
 import { useAcademy } from '@/lib/academy'
-import { useClassCounts, useClassGroups, useSchedules, useWeekClasses } from '@/lib/queries'
+import { useClassCounts, useClassGroups, useMySubstituteClasses, useSchedules, useWeekClasses } from '@/lib/queries'
 
 type Tab = 'semana' | 'grade'
 
@@ -50,6 +50,7 @@ function Diaries() {
           </>
         }
       />
+      <SubstituteClasses />
       <div className="mb-6 flex gap-1 border-b border-line">
         {(['semana', 'grade'] as const).map((t) => (
           <button
@@ -69,6 +70,40 @@ function Diaries() {
       {creating ? <NewClassDialog defaultDate={todayISO()} onClose={() => setCreating(false)} /> : null}
       {scheduleDialog ? <ScheduleDialog schedule={scheduleDialog === 'new' ? null : scheduleDialog} onClose={() => setScheduleDialog(null)} /> : null}
     </>
+  )
+}
+
+// ── aulas como substituto ────────────────────────────────────────────────────
+
+/** Aulas de outros professores que passaram para mim (de qualquer academia): a chamada é feita aqui. */
+function SubstituteClasses() {
+  const today = todayISO()
+  const subs = useMySubstituteClasses()
+  // Em aberto a partir de hoje, ou passada ainda sem chamada.
+  const list = (subs.data ?? []).filter((c) => c.status === 'scheduled' || c.date >= today)
+  if (list.length === 0) return null
+  return (
+    <section aria-label="Aulas como substituto" className="mb-6">
+      <h2 className="kicker mb-2 flex items-center gap-1.5 text-accent"><Repeat className="size-3.5" /> Aulas como substituto</h2>
+      <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+        {list.map((c) => (
+          <li key={c.id}>
+            <Link href={`/substituicao?id=${c.id}`} className="block">
+              <Card className="flex items-center gap-3 p-4 hover:bg-tint">
+                <div className="w-14 shrink-0 text-center font-display text-xl text-accent">{formatTime(c.start_time) || '—'}</div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold text-text">{c.gym_name}</p>
+                  <p className="truncate text-sm text-dim">{formatDayLong(c.date)}{c.date === today ? ' · hoje' : ''}</p>
+                  <p className="truncate text-xs text-dim">No lugar de {c.instructor_name || 'outro professor'}</p>
+                </div>
+                {c.status === 'done' ? <Badge tone="success">Concluída</Badge> : c.status === 'cancelled' ? <Badge>Cancelada</Badge> : c.date < today ? <Badge tone="gold">Sem chamada</Badge> : null}
+                <ChevronRight className="size-4 shrink-0 text-faint" />
+              </Card>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

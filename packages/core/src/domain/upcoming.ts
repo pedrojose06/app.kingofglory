@@ -62,3 +62,44 @@ export function planHasContent(content: unknown): boolean {
   if (node.type === 'text' && typeof node.text === 'string' && /\S/.test(node.text)) return true
   return planHasContent(node.content)
 }
+
+/** Uma linha do plano para leitura sem o editor: título, parágrafo ou item de lista. */
+export interface PlanLine {
+  kind: 'heading' | 'paragraph' | 'item'
+  text: string
+  depth: number
+}
+
+/** Plano (documento do Tiptap) em linhas de texto, para mostrar o plano onde não há o editor. */
+export function planToLines(content: unknown): PlanLine[] {
+  const out: PlanLine[] = []
+  const textOf = (node: unknown): string => {
+    if (!node || typeof node !== 'object') return ''
+    const n = node as { type?: unknown; text?: unknown; content?: unknown }
+    if (n.type === 'text' && typeof n.text === 'string') return n.text
+    if (n.type === 'hardBreak') return ' '
+    return Array.isArray(n.content) ? n.content.map(textOf).join('') : ''
+  }
+  const walk = (node: unknown, depth: number, inItem: boolean) => {
+    if (!node || typeof node !== 'object') return
+    const n = node as { type?: unknown; content?: unknown }
+    const children = Array.isArray(n.content) ? n.content : []
+    if (n.type === 'heading' || n.type === 'paragraph') {
+      const text = textOf(n).trim()
+      if (text) out.push({ kind: inItem ? 'item' : n.type === 'heading' ? 'heading' : 'paragraph', text, depth })
+      return
+    }
+    if (n.type === 'listItem' || n.type === 'taskItem') {
+      let first = true
+      for (const c of children) {
+        const isList = typeof c === 'object' && c !== null && /List$/.test(String((c as { type?: unknown }).type))
+        walk(c, isList ? depth + 1 : depth, first && !isList)
+        if (!isList) first = false
+      }
+      return
+    }
+    for (const c of children) walk(c, depth, inItem)
+  }
+  walk(content, 0, false)
+  return out
+}

@@ -8,6 +8,7 @@ import {
 import {
   getGraduationEvent, listEventCandidates, listGraduationEvents, listGraduationPhotos,
 } from '@kog/core'
+import { addDays, getLessonPlan, listMySubstituteClasses, todayISO } from '@kog/core'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { academyKeys, useAcademy } from './academy'
@@ -280,4 +281,32 @@ export function useAcademyTransfers() {
 export function useStudentsWithoutAccount(enabled: boolean) {
   const { academy } = useAcademy()
   return useQuery({ queryKey: keys.withoutAccount(academy.gym_id), queryFn: () => listStudentsWithoutAccount(db(), academy.gym_id), enabled })
+}
+
+// ── aulas como substituto (de qualquer academia; não dependem da academia selecionada) ──
+
+export const substituteKeys = {
+  all: ['academia', 'substituto'] as const,
+  list: ['academia', 'substituto', 'aulas'] as const,
+  students: (gymId: string) => ['academia', 'substituto', 'alunos', gymId] as const,
+  attendance: (classId: string) => ['academia', 'substituto', 'presencas', classId] as const,
+  plan: (classId: string) => ['academia', 'substituto', 'plano', classId] as const,
+}
+
+/** Aulas que passaram para mim, dos últimos 30 dias em diante. */
+export function useMySubstituteClasses() {
+  return useQuery({ queryKey: substituteKeys.list, queryFn: () => listMySubstituteClasses(db(), addDays(todayISO(), -30)) })
+}
+
+/** Alunos da academia da aula substituída (liberados de 30 dias antes até a véspera da aula). */
+export function useSubstituteStudents(gymId: string) {
+  return useQuery({ queryKey: substituteKeys.students(gymId), queryFn: () => listDiaryStudents(db(), gymId), enabled: Boolean(gymId) })
+}
+
+export function useSubstituteAttendance(classId: string) {
+  return useQuery({ queryKey: substituteKeys.attendance(classId), queryFn: () => listClassAttendance(db(), classId), enabled: Boolean(classId) })
+}
+
+export function useSubstitutePlan(classId: string) {
+  return useQuery({ queryKey: substituteKeys.plan(classId), queryFn: () => getLessonPlan(db(), classId), enabled: Boolean(classId) })
 }

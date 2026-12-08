@@ -263,7 +263,7 @@ function ClassOptions({
           </div>
         )}
         <p className="mt-3 text-xs text-dim">
-          A aula aparece em Hoje para o professor escolhido. Ele e você podem escrever o plano e fazer a chamada.
+          A aula aparece em Hoje para o professor escolhido (ou em Diários, se ele usa o sistema da academia). Ele e você podem fazer a chamada.
         </p>
       </Sheet>
     )

@@ -1809,6 +1809,12 @@ isOneToOne: false
 "lesson_plan_has_content":
 { Args: { "p_content": Json }; Returns: boolean
                            },
+"is_class_teacher":
+{ Args: { "p_profile_id": string }; Returns: boolean
+                           },
+"my_substitute_classes":
+{ Args: { "p_from": string }; Returns: { id: string; gym_id: string; gym_name: string; date: string; start_time: string | null; title: string; status: Database["public"]['Enums']["class_status"]; instructor_name: string }[]
+                           },
 "list_instructors":
 { Args: Record<PropertyKey, never>; Returns: { id: string; name: string }[]
                            },

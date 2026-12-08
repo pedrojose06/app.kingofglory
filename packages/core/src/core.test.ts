@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { planShareText } from './data/plan-share'
 import {
   absenceAlerts, addDays, formatScore, graduationEditInput, graduationRecaps, missedGraduationLabel, analyzeTurnout, buildImportPlan, diffReminders, enqueue, formatDayLong, graduationStatus, missingLabel, monthsBetween, nextBatch, overlayAttendance,
-  overlayClassStatus, parseAttendanceExport, planHasContent, upcomingClasses, parseCsv, parseDateLoose, toCsv, toReminderPlan, todayISO, weekdayOf, welchT, attendanceStats,
+  overlayClassStatus, parseAttendanceExport, planHasContent, planToLines, upcomingClasses, parseCsv, parseDateLoose, toCsv, toReminderPlan, todayISO, weekdayOf, welchT, attendanceStats,
   type AbsenceStreak, type Attendance, type ClassRow, type ClassSchedule, type AttendanceReminder, type ClassTurnout, type OutboxItem, type OutboxOp, type Rank,
 } from './index'
 
@@ -360,6 +360,26 @@ describe('próximas aulas e plano antecipado', () => {
     expect(upcomingClasses([sched('seg', 1)], existing, '2026-11-16', 7).map((u) => [u.date, u.key, u.gym_id])).toEqual([
       ['2026-11-16', 'seg|2026-11-16', 'g'],
       ['2026-11-18', 'sub', 'outra'],
+    ])
+  })
+
+  it('plano vira linhas de texto (títulos, parágrafos e itens)', () => {
+    const doc = { type: 'doc', content: [
+      { type: 'heading', content: [{ type: 'text', text: 'Aquecimento' }] },
+      { type: 'bulletList', content: [
+        { type: 'listItem', content: [
+          { type: 'paragraph', content: [{ type: 'text', text: 'Corda' }] },
+          { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: '3 min' }] }] }] },
+        ] },
+      ] },
+      { type: 'paragraph' },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Fim' }] },
+    ] }
+    expect(planToLines(doc)).toEqual([
+      { kind: 'heading', text: 'Aquecimento', depth: 0 },
+      { kind: 'item', text: 'Corda', depth: 0 },
+      { kind: 'item', text: '3 min', depth: 1 },
+      { kind: 'paragraph', text: 'Fim', depth: 0 },
     ])
   })
 

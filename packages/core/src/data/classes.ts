@@ -90,6 +90,23 @@ export async function listSubstituteGyms(db: Db): Promise<Record<string, string>
   return Object.fromEntries(rows.map((g) => [g.id, g.name]))
 }
 
+/** Aula que o usuário vai dar como substituto (sistema da academia), com academia e professor da aula. */
+export interface SubstituteClass {
+  id: string
+  gym_id: string
+  gym_name: string
+  date: string
+  start_time: string | null
+  title: string
+  status: ClassStatus
+  instructor_name: string
+}
+
+/** Aulas recebidas como substituto a partir de `from`, da mais antiga para a mais nova. */
+export async function listMySubstituteClasses(db: Db, from: string): Promise<SubstituteClass[]> {
+  return unwrap(await db.rpc('my_substitute_classes', { p_from: from }))
+}
+
 export async function concludeClass(db: Db, classId: string): Promise<void> {
   unwrap(await db.rpc('conclude_class', { p_class_id: classId }))
 }

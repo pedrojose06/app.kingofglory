@@ -27,7 +27,7 @@ const NAV: readonly NavItem[] = [
   { href: '/', label: 'Painel', icon: LayoutDashboard, roles: ['admin', 'professor', 'membro'] },
   { href: '/alunos', label: 'Cadastros', icon: Users, roles: ['admin'], match: ['/alunos', '/aluno', '/responsaveis', '/planos', '/turmas', '/pedidos'] },
   { href: '/financeiro', label: 'Mensalidades', icon: Wallet, roles: ['admin'] },
-  { href: '/diarios', label: 'Diários de aula', icon: CalendarDays, roles: STAFF, match: ['/diarios', '/diario'] },
+  { href: '/diarios', label: 'Diários de aula', icon: CalendarDays, roles: STAFF, match: ['/diarios', '/diario', '/substituicao'] },
   { href: '/graduacoes', label: 'Graduações', icon: Award, roles: STAFF, match: ['/graduacoes', '/graduacao'] },
   { href: '/mensagens', label: 'Mensagens', icon: MessageSquareText, roles: STAFF },
   { href: '/contratos', label: 'Contratos', icon: FileSignature, roles: ['admin'], soon: true },
