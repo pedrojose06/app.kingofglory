@@ -8,8 +8,9 @@ export async function ensureClasses(db: Db): Promise<number> {
   return unwrap(await db.rpc('ensure_classes'))
 }
 
+/** Aulas do dia, inclusive as canceladas (aparecem marcadas, para poder reabrir). */
 export async function listClassesByDate(db: Db, date: string): Promise<ClassRow[]> {
-  return unwrap(await db.from('classes').select('*').eq('date', date).neq('status', 'cancelled').order('start_time'))
+  return unwrap(await db.from('classes').select('*').eq('date', date).order('start_time'))
 }
 
 /** Aulas passadas com chamada em aberto, da mais antiga para a mais nova. */
@@ -71,6 +72,22 @@ export async function createClass(
 
 export async function setClassStatus(db: Db, id: string, status: ClassStatus): Promise<void> {
   unwrap(await db.from('classes').update({ status }).eq('id', id))
+}
+
+/** Passa a aula para outro professor (null devolve a aula ao professor da academia). */
+export async function setClassSubstitute(db: Db, classId: string, substituteId: string | null): Promise<void> {
+  unwrap(await db.from('classes').update({ substitute_id: substituteId }).eq('id', classId))
+}
+
+/** Professores da equipe (todas as academias), para escolher o substituto e mostrar nomes. */
+export async function listInstructors(db: Db): Promise<{ id: string; name: string }[]> {
+  return unwrap(await db.rpc('list_instructors'))
+}
+
+/** Academias das aulas em que o usuário é substituto (não é professor delas): id → nome. */
+export async function listSubstituteGyms(db: Db): Promise<Record<string, string>> {
+  const rows = unwrap(await db.rpc('substitute_gyms'))
+  return Object.fromEntries(rows.map((g) => [g.id, g.name]))
 }
 
 export async function concludeClass(db: Db, classId: string): Promise<void> {

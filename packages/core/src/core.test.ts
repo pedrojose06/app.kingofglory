@@ -332,7 +332,7 @@ describe('próximas aulas e plano antecipado', () => {
   })
   const klass = (id: string, date: string, extra: Partial<ClassRow> = {}): ClassRow => ({
     id, gym_id: 'g', group_id: null, instructor_id: 'p', schedule_id: null, date, start_time: '20:00:00', title: 'Extra', status: 'scheduled',
-    created_at: '2026-01-01T00:00:00Z', ...extra,
+    substitute_id: null, created_at: '2026-01-01T00:00:00Z', ...extra,
   })
 
   it('junta a grade (gerada ou não) com as extras e pula as canceladas', () => {
@@ -352,6 +352,14 @@ describe('próximas aulas e plano antecipado', () => {
     expect(upcomingClasses(schedules, [], '2026-11-19', 7).map((u) => [u.date, u.key])).toEqual([
       ['2026-11-23', 'seg|2026-11-23'],
       ['2026-11-25', 'qua|2026-11-25'],
+    ])
+  })
+
+  it('inclui a aula de outra grade recebida como substituto', () => {
+    const existing = [klass('sub', '2026-11-18', { schedule_id: 'de-outro', gym_id: 'outra', substitute_id: 'eu' })]
+    expect(upcomingClasses([sched('seg', 1)], existing, '2026-11-16', 7).map((u) => [u.date, u.key, u.gym_id])).toEqual([
+      ['2026-11-16', 'seg|2026-11-16', 'g'],
+      ['2026-11-18', 'sub', 'outra'],
     ])
   })
 

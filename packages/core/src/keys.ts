@@ -21,6 +21,8 @@ export const keys = {
   classesRange: (gymId: string | null, from: string, to: string) => ['classes', 'range', gymId, from, to] as const,
   classCounts: (ids: readonly string[]) => ['classes', 'counts', [...ids].sort().join(',')] as const,
   class: (id: string) => ['class', id] as const,
+  instructors: ['instructors'] as const,
+  substituteGyms: ['classes', 'substitute-gyms'] as const,
   classAttendance: (classId: string) => ['attendance', 'class', classId] as const,
   studentAttendance: (studentId: string) => ['attendance', 'student', studentId] as const,
   walkInLocations: ['attendance', 'locations'] as const,

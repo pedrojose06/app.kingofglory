@@ -1,7 +1,8 @@
 'use client'
 
-import { formatDayLong, formatTime, minutesSinceClassStart, overlayClassStatus } from '@kog/core'
-import { Badge, Button, cn, EmptyState } from '@kog/ui'
+import { formatDayLong, formatTime, keys, minutesSinceClassStart, overlayClassStatus, setClassSubstitute, type ClassRow } from '@kog/core'
+import { Badge, Button, Card, cn, EmptyState, Sheet } from '@kog/ui'
+import { Ban, MoreVertical, Repeat, RotateCcw, UserX } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -9,8 +10,10 @@ import { ClassPhotos } from '@/components/class-photos'
 import { useParam } from '@/components/common'
 import { RollCall } from '@/components/roll-call'
 import { Loading, Page } from '@/components/shell'
+import { useUserId } from '@/lib/auth'
 import { outbox, useOutbox } from '@/lib/outbox'
-import { useClass, useClassPhotos, useGyms, usePendingClasses, useStudents, useToday } from '@/lib/queries'
+import { useClass, useClassPhotos, useGymName, useGyms, useInstructors, usePendingClasses, useSave, useStudents, useToday } from '@/lib/queries'
+import { db } from '@/lib/supabase'
 
 // O editor (Tiptap/ProseMirror) só é baixado quando a aba Plano é aberta.
 const PlanEditor = dynamic(() => import('@/components/plan-editor').then((m) => m.PlanEditor), { ssr: false, loading: () => <Loading /> })
@@ -42,6 +45,8 @@ export default function ClassPage() {
   const [openedAt] = useState(() => new Date())
   // A aula abriu na aba Fotos para a chamada pelo rosto (sair dela sem foto pede confirmação).
   const [faceMode, setFaceMode] = useState(false)
+  const gymNameOf = useGymName()
+  const [optionsOpen, setOptionsOpen] = useState(false)
 
   if (klass.isPending && klass.fetchStatus !== 'paused') return <Loading />
   const c = klass.data
@@ -54,6 +59,9 @@ export default function ClassPage() {
   }
 
   const status = overlayClassStatus(c.status, items, c.id)
+  // Professor da academia (o substituto não é): só ele escolhe o substituto e vê as fotos da aula.
+  const isMember = !gyms.data || gyms.data.some((g) => g.id === c.gym_id)
+  const tabs = isMember ? TABS : TABS.filter((t) => t.id !== 'fotos')
   const hasPhoto =
     (photos.data?.length ?? 0) > 0 || items.some((i) => i.op.type === 'photo.upload' && i.op.meta.class_id === c.id)
 
@@ -69,7 +77,7 @@ export default function ClassPage() {
     setChosenTab(faceFirst ? 'fotos' : 'chamada')
     setFaceMode(faceFirst)
   }
-  const tab: Tab = chosenTab ?? 'chamada'
+  const tab: Tab = chosenTab === 'fotos' && !isMember ? 'chamada' : (chosenTab ?? 'chamada')
   const setTab = (next: Tab) => {
     if (tab === 'fotos' && next === 'chamada' && faceMode && !hasPhoto) {
       if (!window.confirm('Deseja cancelar a chamada por reconhecimento facial? Você vai fazer a chamada manualmente.')) return
@@ -77,7 +85,7 @@ export default function ClassPage() {
     }
     setChosenTab(next)
   }
-  const gymName = gyms.data?.find((g) => g.id === c.gym_id)?.name ?? 'Academia'
+  const gymName = gymNameOf(c.gym_id)
 
   // Fila de pendências: ao concluir, pula direto para a próxima aula em aberto.
   const goNext = () => {
@@ -89,10 +97,18 @@ export default function ClassPage() {
     outbox.add({ type: 'class.conclude', classId: c.id })
     goNext()
   }
+  const cancelQuestion = c.date > today ? 'Marcar que não vai ter aula neste dia?' : 'Marcar que não houve aula neste dia?'
   const cancel = () => {
-    if (!window.confirm('Marcar que não houve aula neste dia?')) return
+    if (!window.confirm(cancelQuestion)) return
     outbox.add({ type: 'class.status', classId: c.id, status: 'cancelled' })
     goNext()
+  }
+  // Pelo menu de opções: cancela e fica na aula (mostra "não houve aula" com a opção de reabrir).
+  const cancelHere = () => {
+    if (!window.confirm(cancelQuestion)) return
+    outbox.add({ type: 'class.status', classId: c.id, status: 'cancelled' })
+    setOptionsOpen(false)
+    setChosenTab('chamada')
   }
   const reopen = () => outbox.add({ type: 'class.status', classId: c.id, status: 'scheduled' })
 
@@ -101,10 +117,18 @@ export default function ClassPage() {
       title={gymName}
       kicker={`${formatDayLong(c.date)}${c.start_time ? ` · ${formatTime(c.start_time)}` : ''}`}
       back={inQueue ? '/pendencias' : true}
-      actions={status === 'done' ? <Badge tone="success">Concluída</Badge> : status === 'cancelled' ? <Badge>Cancelada</Badge> : null}
+      actions={
+        <>
+          {status === 'done' ? <Badge tone="success">Concluída</Badge> : status === 'cancelled' ? <Badge>Cancelada</Badge> : null}
+          <button type="button" aria-label="Opções da aula" onClick={() => setOptionsOpen(true)} className="flex size-10 items-center justify-center rounded-full text-text active:bg-surface-2">
+            <MoreVertical className="size-5" />
+          </button>
+        </>
+      }
     >
+      <SubstituteBanner klass={c} canChange={isMember} onChange={() => setOptionsOpen(true)} />
       <div role="tablist" className="mb-4 flex border-b border-line">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             role="tab"
@@ -158,6 +182,111 @@ export default function ClassPage() {
       ) : (
         <ClassPhotos klass={c} />
       )}
+
+      <ClassOptions
+        open={optionsOpen}
+        onClose={() => setOptionsOpen(false)}
+        klass={c}
+        status={status}
+        isMember={isMember}
+        isFuture={c.date > today}
+        onCancel={cancelHere}
+        onReopen={() => { reopen(); setOptionsOpen(false) }}
+      />
     </Page>
+  )
+}
+
+/** Aviso da substituição no topo da aula. */
+function SubstituteBanner({ klass, canChange, onChange }: { klass: ClassRow; canChange: boolean; onChange: () => void }) {
+  const userId = useUserId()
+  const instructors = useInstructors()
+  if (!klass.substitute_id) return null
+  const name = (id: string) => instructors.data?.find((i) => i.id === id)?.name || 'outro professor'
+  const mine = klass.substitute_id === userId
+  return (
+    <Card className="mb-4 flex items-center gap-3 border-line-strong bg-tint p-3">
+      <Repeat className="size-4 shrink-0 text-accent" />
+      <p className="min-w-0 flex-1 text-sm text-soft">
+        {mine ? (
+          <>Você vai dar esta aula no lugar de <b className="text-text">{name(klass.instructor_id)}</b>. Pode escrever o plano e fazer a chamada.</>
+        ) : (
+          <><b className="text-text">{name(klass.substitute_id)}</b> vai dar esta aula no seu lugar. Vocês dois podem mexer no plano e na chamada.</>
+        )}
+      </p>
+      {canChange && !mine ? <Button variant="plain" size="sm" onPress={onChange}>Trocar</Button> : null}
+    </Card>
+  )
+}
+
+/** Menu da aula: cancelar ou reabrir, e passar a aula para outro professor. */
+function ClassOptions({
+  open, onClose, klass, status, isMember, isFuture, onCancel, onReopen,
+}: {
+  open: boolean
+  onClose: () => void
+  klass: ClassRow
+  status: ClassRow['status']
+  isMember: boolean
+  isFuture: boolean
+  onCancel: () => void
+  onReopen: () => void
+}) {
+  const userId = useUserId()
+  const instructors = useInstructors()
+  const [picking, setPicking] = useState(false)
+  const save = useSave(
+    (substituteId: string | null) => setClassSubstitute(db(), klass.id, substituteId),
+    [['classes'], keys.class(klass.id)],
+    () => { setPicking(false); onClose() },
+  )
+  const close = () => { setPicking(false); onClose() }
+  const candidates = (instructors.data ?? []).filter((i) => i.id !== userId && i.id !== klass.substitute_id)
+
+  if (picking) {
+    return (
+      <Sheet open={open} onClose={close} title="Quem vai dar esta aula?">
+        {instructors.isPending ? (
+          <Loading />
+        ) : candidates.length === 0 ? (
+          <p className="py-4 text-center text-sm text-dim">Nenhum outro professor na equipe.</p>
+        ) : (
+          <div className="space-y-2">
+            {candidates.map((i) => (
+              <Button key={i.id} variant="ghost" block disabled={save.isPending} onPress={() => save.mutate(i.id)}>{i.name || 'Professor sem nome'}</Button>
+            ))}
+          </div>
+        )}
+        <p className="mt-3 text-xs text-dim">
+          A aula aparece em Hoje para o professor escolhido. Ele e você podem escrever o plano e fazer a chamada.
+        </p>
+      </Sheet>
+    )
+  }
+
+  return (
+    <Sheet open={open} onClose={close} title="Opções da aula">
+      <div className="space-y-2">
+        {isMember && status !== 'cancelled' ? (
+          <Button variant="ghost" block onPress={() => setPicking(true)}>
+            <Repeat className="size-4" /> {klass.substitute_id ? 'Trocar o professor substituto' : 'Outro professor vai dar esta aula'}
+          </Button>
+        ) : null}
+        {isMember && klass.substitute_id ? (
+          <Button variant="ghost" block loading={save.isPending} onPress={() => save.mutate(null)}>
+            <UserX className="size-4" /> Tirar o substituto (eu dou a aula)
+          </Button>
+        ) : null}
+        {status === 'cancelled' ? (
+          <Button variant="ghost" block onPress={onReopen}><RotateCcw className="size-4" /> Reabrir aula</Button>
+        ) : status === 'scheduled' ? (
+          <Button variant="ghost" block onPress={onCancel}>
+            <Ban className="size-4" /> {isFuture ? 'Não vai ter aula neste dia' : 'Não houve aula neste dia'}
+          </Button>
+        ) : (
+          <p className="text-sm text-dim">Chamada concluída. Para cancelar, reabra a chamada primeiro.</p>
+        )}
+      </div>
+    </Sheet>
   )
 }

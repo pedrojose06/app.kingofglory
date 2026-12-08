@@ -6,9 +6,9 @@ import { ChevronRight, MapPinPlus, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
-import { ClassCard, PlanReviewBadge, Section } from '@/components/common'
+import { ClassCard, PlanReviewBadge, Section, SubstituteLine, useSubstituteLabel } from '@/components/common'
 import { Loading, Page } from '@/components/shell'
-import { useClassCounts, useClassesByDate, useClassesRange, useGyms, usePendingClasses, usePlannedClasses, usePlanReviews, useSave, useSchedules, useToday } from '@/lib/queries'
+import { useClassCounts, useClassesByDate, useClassesRange, useGymName, useGyms, usePendingClasses, usePlannedClasses, usePlanReviews, useSave, useSchedules, useToday } from '@/lib/queries'
 import { toastError } from '@/lib/toast'
 
 /** Quantos dias à frente aparecem em "Próximas aulas" (para adiantar o plano). */
@@ -31,7 +31,7 @@ export default function TodayPage() {
     (klass) => router.push(`/aula?id=${klass.id}`),
   )
 
-  const gymName = (id: string) => gyms.data?.find((g) => g.id === id)?.name ?? 'Academia'
+  const gymName = useGymName()
   const pendingCount = pending.data?.length ?? 0
 
   return (
@@ -107,6 +107,7 @@ function UpcomingSection({ today, gymName }: { today: string; gymName: (id: stri
   const planned = usePlannedClasses(classIds)
   const reviews = usePlanReviews(classIds)
   const [opening, setOpening] = useState<string | null>(null)
+  const substituteLabel = useSubstituteLabel()
 
   async function open(u: UpcomingClass) {
     if (u.klass) return router.push(`/aula?id=${u.klass.id}&aba=plano`)
@@ -136,6 +137,7 @@ function UpcomingSection({ today, gymName }: { today: string; gymName: (id: stri
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold text-text">{gymName(u.gym_id)}</p>
                   <p className="truncate text-sm text-dim">{formatDayShort(u.date)} · {u.title}</p>
+                  {u.klass ? <SubstituteLine label={substituteLabel(u.klass)} /> : null}
                 </div>
                 {opening === u.key ? <Badge>Abrindo…</Badge> : review ? <PlanReviewBadge status={review} /> : done ? <Badge tone="success">Plano feito</Badge> : <Badge tone="gold">Sem plano</Badge>}
                 <ChevronRight className="size-4 shrink-0 text-faint" />
@@ -144,7 +146,7 @@ function UpcomingSection({ today, gymName }: { today: string; gymName: (id: stri
           )
         })}
       </div>
-      <p className="mt-2 text-xs text-dim">Toque numa aula para adiantar o plano.</p>
+      <p className="mt-2 text-xs text-dim">Toque numa aula para adiantar o plano, cancelar ou passar para outro professor.</p>
     </Section>
   )
 }

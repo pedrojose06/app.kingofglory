@@ -3,10 +3,10 @@
 import {
   countPresentByClass, ensureClasses, getPlanTemplate, getGraduationSchedule, listAbsenceStreaks, listClassTurnout, getClass, getLessonPlan, getLessonPlanReminder, getProfile, keys, listClassAttendance, listClassesByDate,
   listClassesRange, listClassPhotos, listGuardianConsents, listGraduations, listGyms, listMyGymStarts, listPendingClasses, listProgress, listRanks, listReminders, listSchedules,
-  listPlannedClassIds, listPlanReviews, listFaceReferences, listPhotoFaces, listStudentAttendance, listStudentPhotoUrls, listMyTransfers, listStudentRequests, listStudents, listTransferTargets, listWalkInLocations, todayISO, type ClassRow,
+  listPlannedClassIds, listPlanReviews, listInstructors, listSubstituteGyms, listFaceReferences, listPhotoFaces, listStudentAttendance, listStudentPhotoUrls, listMyTransfers, listStudentRequests, listStudents, listTransferTargets, listWalkInLocations, todayISO, type ClassRow, type Student,
 } from '@kog/core'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useUserId } from './auth'
 import { db } from './supabase'
 import { toastError } from './toast'
@@ -41,7 +41,27 @@ export const useReminders = () => useQuery({ queryKey: keys.reminders, queryFn: 
 export const usePlanReminder = () => useQuery({ queryKey: keys.planReminder, queryFn: () => getLessonPlanReminder(db()) })
 export const useAbsenceStreaks = () => useQuery({ queryKey: keys.absenceStreaks, queryFn: () => listAbsenceStreaks(db()) })
 export const useClassTurnout = () => useQuery({ queryKey: keys.classTurnout, queryFn: () => listClassTurnout(db()) })
-export const useStudents = () => useQuery({ queryKey: keys.students, queryFn: () => listStudents(db()) })
+/**
+ * Alunos das academias do professor. A RLS também libera, perto da data, os alunos da academia de uma aula que ele
+ * substitui: esses ficam fora das listas gerais e só aparecem na chamada daquela aula (useClassStudents).
+ */
+export const useStudents = () => {
+  const gyms = useGyms()
+  const select = useCallback(
+    (rows: Student[]) => {
+      if (!gyms.data) return rows
+      const mine = new Set(gyms.data.map((g) => g.id))
+      return rows.filter((s) => mine.has(s.gym_id))
+    },
+    [gyms.data],
+  )
+  return useQuery({ queryKey: keys.students, queryFn: () => listStudents(db()), select })
+}
+/** Alunos de uma academia, inclusive a de uma aula que o professor substitui (chamada). */
+export const useClassStudents = (gymId: string) => {
+  const select = useCallback((rows: Student[]) => rows.filter((s) => s.gym_id === gymId), [gymId])
+  return useQuery({ queryKey: keys.students, queryFn: () => listStudents(db()), select })
+}
 /** Termos do responsável dos alunos menores (só o registro; o arquivo abre por URL assinada). */
 export const useGuardianConsents = () => useQuery({ queryKey: keys.guardianConsents, queryFn: () => listGuardianConsents(db()) })
 /** Fotos do cadastro dos alunos com conta: id do aluno → URL assinada (vale 7 dias; renova a cada hora). */
@@ -105,6 +125,21 @@ export const useClass = (id: string) => {
         .find((c) => c.id === id),
     initialDataUpdatedAt: 0,
   })
+}
+
+/** Professores da equipe (escolha do substituto e nomes). */
+export const useInstructors = () =>
+  useQuery({ queryKey: keys.instructors, queryFn: () => listInstructors(db()), staleTime: 10 * 60_000 })
+/** Academias das aulas em que sou substituto: id → nome. */
+export const useSubstituteGyms = () => useQuery({ queryKey: keys.substituteGyms, queryFn: () => listSubstituteGyms(db()) })
+/** Nome da academia, inclusive a de uma aula que o professor substitui. */
+export function useGymName() {
+  const gyms = useGyms()
+  const subGyms = useSubstituteGyms()
+  return useCallback(
+    (id: string) => gyms.data?.find((g) => g.id === id)?.name ?? subGyms.data?.[id] ?? 'Academia',
+    [gyms.data, subGyms.data],
+  )
 }
 
 export const useClassAttendance = (classId: string) =>

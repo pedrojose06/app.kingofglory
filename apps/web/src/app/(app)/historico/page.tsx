@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { ClassCard, GymChips } from '@/components/common'
 import { Loading, Page } from '@/components/shell'
-import { useClassCounts, useClassesRange, useGyms, usePlanReviews, useToday } from '@/lib/queries'
+import { useClassCounts, useClassesRange, useGymName, useGyms, usePlanReviews, useToday } from '@/lib/queries'
 
 function shiftMonth(ym: string, delta: number): string {
   const d = parseISODate(`${ym}-01`)
@@ -25,7 +25,7 @@ export default function HistoryPage() {
   const classes = useClassesRange(gymId, from, to)
   const counts = useClassCounts(classes.data)
   const reviews = usePlanReviews((classes.data ?? []).map((c) => c.id))
-  const gymName = (id: string) => gyms.data?.find((g) => g.id === id)?.name ?? 'Academia'
+  const gymName = useGymName()
   const list = (classes.data ?? []).filter((c) => c.date <= today)
   const total = list.reduce((sum, c) => sum + (counts.data?.[c.id] ?? 0), 0)
 

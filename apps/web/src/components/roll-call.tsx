@@ -10,12 +10,13 @@ import { CheckRow, InactiveToggle, StudentAvatar } from '@/components/common'
 import { Loading } from '@/components/shell'
 import { StudentForm } from '@/components/student-form'
 import { outbox, useOutbox } from '@/lib/outbox'
-import { useClassAttendance, useGyms, useRanks, useStudentPhotos, useStudents } from '@/lib/queries'
+import { useClassAttendance, useClassStudents, useGyms, useRanks, useStudentPhotos } from '@/lib/queries'
 
 const STATUSES: AttendanceStatus[] = ['present', 'late', 'justified', 'absent']
 
 export function RollCall({ klass }: { klass: ClassRow }) {
-  const students = useStudents()
+  // Alunos da academia da aula (inclusive quando o professor está substituindo em outra academia).
+  const students = useClassStudents(klass.gym_id)
   const attendance = useClassAttendance(klass.id)
   const items = useOutbox()
   const [search, setSearch] = useState('')
@@ -31,7 +32,9 @@ export function RollCall({ klass }: { klass: ClassRow }) {
 
   const statusOf = useMemo(() => overlayAttendance(attendance.data ?? [], items, klass.id), [attendance.data, items, klass.id])
 
-  const gymStudents = useMemo(() => (students.data ?? []).filter((s) => s.gym_id === klass.gym_id), [students.data, klass.gym_id])
+  const gymStudents = students.data ?? []
+  // Substituto (não é professor da academia): faz a chamada, mas não cadastra aluno nela.
+  const canAddStudent = classGyms.length > 0
   // Alunos ativos da academia + inativos que já têm marcação nesta aula.
   // É a base do contador e do "Marcar todos" — inativos só exibidos pela flag não entram.
   const roster = useMemo(() => gymStudents.filter((s) => s.active || statusOf.has(s.id)), [gymStudents, statusOf])
@@ -80,8 +83,8 @@ export function RollCall({ klass }: { klass: ClassRow }) {
     return (
       <>
         {inactiveToggle}
-        <EmptyState title="Nenhum aluno ativo nesta academia" action={<Button onPress={() => setFormOpen(true)}><UserPlus className="size-4" /> Cadastrar aluno</Button>}>
-          Cadastre os alunos desta aula; eles já entram presentes.
+        <EmptyState title="Nenhum aluno ativo nesta academia" action={canAddStudent ? <Button onPress={() => setFormOpen(true)}><UserPlus className="size-4" /> Cadastrar aluno</Button> : undefined}>
+          {canAddStudent ? 'Cadastre os alunos desta aula; eles já entram presentes.' : 'Os alunos aparecem aqui a partir da véspera da aula.'}
         </EmptyState>
         {newStudentForm}
       </>
@@ -98,9 +101,11 @@ export function RollCall({ klass }: { klass: ClassRow }) {
         <Button variant="ghost" size="sm" onPress={markAll}>Marcar todos</Button>
       </div>
 
-      <Button variant="ghost" className="mb-3 w-full" onPress={() => setFormOpen(true)}>
-        <UserPlus className="size-4" /> Aluno novo nesta aula
-      </Button>
+      {canAddStudent ? (
+        <Button variant="ghost" className="mb-3 w-full" onPress={() => setFormOpen(true)}>
+          <UserPlus className="size-4" /> Aluno novo nesta aula
+        </Button>
+      ) : null}
 
       {inactiveToggle}
 

@@ -389,14 +389,14 @@ isOneToOne: false
                   ]
                 },"classes": {
                   Row: {
-                    "created_at": string,"date": string,"group_id": string | null,"gym_id": string,"id": string,"instructor_id": string,"schedule_id": string | null,"start_time": string | null,"status": Database["public"]['Enums']["class_status"],"title": string
+                    "created_at": string,"date": string,"group_id": string | null,"gym_id": string,"id": string,"instructor_id": string,"schedule_id": string | null,"start_time": string | null,"status": Database["public"]['Enums']["class_status"],"substitute_id": string | null,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"date": string,"group_id"?: string | null,"gym_id": string,"id"?: string,"instructor_id"?: string,"schedule_id"?: string | null,"start_time"?: string | null,"status"?: Database["public"]['Enums']["class_status"],"title"?: string
+                    "created_at"?: string,"date": string,"group_id"?: string | null,"gym_id": string,"id"?: string,"instructor_id"?: string,"schedule_id"?: string | null,"start_time"?: string | null,"status"?: Database["public"]['Enums']["class_status"],"substitute_id"?: string | null,"title"?: string
                   }
                   Update: {
-                    "created_at"?: string,"date"?: string,"group_id"?: string | null,"gym_id"?: string,"id"?: string,"instructor_id"?: string,"schedule_id"?: string | null,"start_time"?: string | null,"status"?: Database["public"]['Enums']["class_status"],"title"?: string
+                    "created_at"?: string,"date"?: string,"group_id"?: string | null,"gym_id"?: string,"id"?: string,"instructor_id"?: string,"schedule_id"?: string | null,"start_time"?: string | null,"substitute_id"?: string | null,"status"?: Database["public"]['Enums']["class_status"],"title"?: string
                   }
                   Relationships: [
                     {
@@ -1809,8 +1809,14 @@ isOneToOne: false
 "lesson_plan_has_content":
 { Args: { "p_content": Json }; Returns: boolean
                            },
+"list_instructors":
+{ Args: Record<PropertyKey, never>; Returns: { id: string; name: string }[]
+                           },
 "list_student_requests":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"substitute_gyms":
+{ Args: Record<PropertyKey, never>; Returns: { id: string; name: string }[]
                            },
 "mark_attendance_batch":
 { Args: { "p_items": Json }; Returns: number

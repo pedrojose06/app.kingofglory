@@ -2,10 +2,12 @@
 
 import { formatDayShort, formatTime, PLAN_REVIEW_LABEL, STATUS_LABEL, type AttendanceStatus, type PlanReviewStatus, type ClassRow, type Gym, type Student } from '@kog/core'
 import { Badge, Card, Chip, cn } from '@kog/ui'
-import { Check, ChevronRight } from 'lucide-react'
+import { Check, ChevronRight, Repeat } from 'lucide-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
+import { useUserId } from '@/lib/auth'
+import { useInstructors } from '@/lib/queries'
 
 export const useParam = (name: string) => useSearchParams().get(name) ?? ''
 
@@ -43,7 +45,35 @@ export function PlanReviewBadge({ status }: { status: PlanReviewStatus }) {
   return <Badge tone={status === 'approved' ? 'success' : 'warning'}>{PLAN_REVIEW_LABEL[status]}</Badge>
 }
 
+/**
+ * Texto da substituição de uma aula, do ponto de vista de quem está logado:
+ * "Substituindo Fulano" (recebi a aula) ou "Com Ciclano" (passei a aula). Sem substituto: null.
+ */
+export function useSubstituteLabel() {
+  const userId = useUserId()
+  const instructors = useInstructors()
+  return useCallback(
+    (klass: Pick<ClassRow, 'instructor_id' | 'substitute_id'>): string | null => {
+      if (!klass.substitute_id) return null
+      const name = (id: string) => instructors.data?.find((i) => i.id === id)?.name || 'outro professor'
+      return klass.substitute_id === userId ? `Substituindo ${name(klass.instructor_id)}` : `Com ${name(klass.substitute_id)}`
+    },
+    [instructors.data, userId],
+  )
+}
+
+/** Linha "Substituindo Fulano" / "Com Ciclano" nas listas de aulas. */
+export function SubstituteLine({ label }: { label: string | null }) {
+  if (!label) return null
+  return (
+    <p className="flex items-center gap-1 truncate text-xs font-medium text-accent">
+      <Repeat className="size-3 shrink-0" /> {label}
+    </p>
+  )
+}
+
 export function ClassCard({ klass, gymName, present, href, showDate, review }: { klass: ClassRow; gymName: string; present?: number; href: string; showDate?: boolean; review?: PlanReviewStatus }) {
+  const substituteLabel = useSubstituteLabel()
   return (
     <Link href={href} className="block">
       <Card className="flex items-center gap-3 p-4 active:bg-tint">
@@ -55,6 +85,7 @@ export function ClassCard({ klass, gymName, present, href, showDate, review }: {
             {klass.title}
             {present != null && present > 0 ? ` · ${present} presentes` : ''}
           </p>
+          <SubstituteLine label={substituteLabel(klass)} />
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           {klass.status === 'done' ? <Badge tone="success">Concluída</Badge> : klass.status === 'cancelled' ? <Badge>Cancelada</Badge> : <Badge tone="gold">Em aberto</Badge>}

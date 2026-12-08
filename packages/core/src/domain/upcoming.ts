@@ -14,7 +14,7 @@ export interface UpcomingClass {
 
 /**
  * Aulas de `from` até `from + days - 1`: as da grade (geradas ou não) e as extras já criadas.
- * Aula cancelada fica de fora. Permite abrir o plano de uma aula antes de ela ser gerada.
+ * Aula cancelada fica de fora. Aula de outra grade já criada (substituição) entra como aula existente. Permite abrir o plano de uma aula antes de ela ser gerada.
  */
 export function upcomingClasses(
   schedules: readonly ClassSchedule[],
@@ -44,8 +44,10 @@ export function upcomingClasses(
       })
     }
   }
+  // Extras e aulas de grades que não são do professor (aula recebida como substituto).
+  const own = new Set(schedules.map((s) => s.id))
   for (const c of existing) {
-    if (c.schedule_id || c.status === 'cancelled' || c.date < from || c.date > to) continue
+    if ((c.schedule_id && own.has(c.schedule_id)) || c.status === 'cancelled' || c.date < from || c.date > to) continue
     out.push({ key: c.id, date: c.date, start_time: c.start_time, title: c.title, gym_id: c.gym_id, klass: c, schedule: null })
   }
 

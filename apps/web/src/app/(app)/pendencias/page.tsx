@@ -15,7 +15,7 @@ import { StudentTransfersSection } from '@/components/student-transfer'
 import { Loading, Page } from '@/components/shell'
 import { useUserId } from '@/lib/auth'
 import {
-  useAbsenceStreaks, useClassTurnout, useGyms, usePendingClasses, useProfile, useSave, useStudents, useToday,
+  useAbsenceStreaks, useClassTurnout, useGymName, usePendingClasses, useProfile, useSave, useStudents, useToday,
 } from '@/lib/queries'
 import { db } from '@/lib/supabase'
 import { toast } from '@/lib/toast'
@@ -23,10 +23,9 @@ import { toast } from '@/lib/toast'
 const DEFAULT_THRESHOLD = 5
 
 export default function PendingPage() {
-  const gyms = useGyms()
   const pending = usePendingClasses()
   const list = pending.data ?? []
-  const gymName = (id: string) => gyms.data?.find((g) => g.id === id)?.name ?? 'Academia'
+  const gymName = useGymName()
 
   return (
     <Page title="Pendências" kicker="Chamadas, alunos, faltas e padrões">
