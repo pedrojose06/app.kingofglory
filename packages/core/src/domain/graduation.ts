@@ -55,7 +55,7 @@ export interface GraduationStatus {
   byAge: boolean
   /** Idade que o aluno completa no ano de hoje; null sem data de nascimento. */
   ageThisYear: number | null
-  /** Idade exigida pelo próximo grau (infantil). */
+  /** Idade exigida pelo próximo grau (infantil); 0 = qualquer idade. */
   ageNeeded: number | null
   /** Ano em que o aluno completa ageNeeded. */
   ageYear: number | null
@@ -156,6 +156,9 @@ export function graduationStatus(
 
 const yearOf = (iso: string) => Number(iso.slice(0, 4))
 
+/** Requisito de idade da graduação infantil, ex.: "a partir de 8 anos" ou "qualquer idade". */
+export const ageRequirementLabel = (age: number): string => (age === 0 ? 'qualquer idade' : `a partir de ${age} anos`)
+
 /**
  * Graduação infantil: pode fazer o grau cuja idade mínima o aluno completa no ano.
  * O primeiro grau (Branco) não pode ser pulado; depois dele vai direto ao maior grau que a idade permite.
@@ -175,14 +178,17 @@ function kidsStatus(
   // Grau de outra trilha não conta: recomeça pelo primeiro grau infantil.
   const current = found && trackOf(found) === 'infantil' ? found : null
   const ahead = current ? sorted.filter((r) => r.grade > current.grade) : sorted.slice(0, 1)
-  const reachable = ageThisYear == null ? [] : ahead.filter((r) => r.min_age != null && r.min_age <= ageThisYear)
+  // min_age 0 = qualquer idade (não precisa da data de nascimento).
+  const ageOk = (r: Rank) => r.min_age != null && (r.min_age === 0 || (ageThisYear != null && r.min_age <= ageThisYear))
+  const reachable = ahead.filter(ageOk)
   const next = reachable.at(-1) ?? ahead[0] ?? null
 
   const gradedThisYear = !!progress?.last_graduated_at && !!current && yearOf(progress.last_graduated_at) === thisYear
   const ageNeeded = next?.min_age ?? null
-  const missingBirth = next != null && ageNeeded != null && !birthDate
+  const anyAge = ageNeeded === 0
+  const missingBirth = next != null && ageNeeded != null && !anyAge && !birthDate
   const configured = next != null && ageNeeded != null
-  const eligible = configured && ageThisYear != null && ageThisYear >= ageNeeded && !gradedThisYear
+  const eligible = next != null && configured && ageOk(next) && !gradedThisYear
   const count = progress?.attendance_since ?? 0
   const classes = Math.max(progress?.classes_since ?? count, count)
 
@@ -209,7 +215,7 @@ function kidsStatus(
     byAge: true,
     ageThisYear,
     ageNeeded,
-    ageYear: birthDate && ageNeeded != null ? yearOf(birthDate) + ageNeeded : null,
+    ageYear: birthDate && ageNeeded != null && !anyAge ? yearOf(birthDate) + ageNeeded : null,
     missingBirth,
     gradedThisYear,
   }

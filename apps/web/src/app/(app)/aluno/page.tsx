@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  addGraduation, attendanceStats, formatScore, graduationEditInput, updateGraduation, formatMonthsSpan, graduationRecaps, birthDatePending, deleteGraduation, firstIssue, formatDateBR, formatMonth, graduationInput, graduationStatus, missedGraduationLabel,
+  addGraduation, ageRequirementLabel, attendanceStats, formatScore, graduationEditInput, updateGraduation, formatMonthsSpan, graduationRecaps, birthDatePending, deleteGraduation, firstIssue, formatDateBR, formatMonth, graduationInput, graduationStatus, missedGraduationLabel,
   guardianTermStatus, keys, missingLabel, ranksOfTrack, setImageConsent, trackOf, updateStudent, walkInLabel, type Graduation,
 } from '@kog/core'
 import { Badge, Button, Card, Chip, DateInput, EmptyState, Field, Input, ProgressBar, RankBand, Select, Sheet, Textarea } from '@kog/ui'
@@ -179,7 +179,7 @@ export default function StudentPage() {
                   {status.ageThisYear != null
                     ? <>Completa <strong className="text-text">{status.ageThisYear} anos</strong> este ano</>
                     : 'Sem data de nascimento cadastrada'}
-                  {status.ageNeeded != null ? <span className="text-dim"> · {status.next.name} a partir de {status.ageNeeded}</span> : null}
+                  {status.ageNeeded != null ? <span className="text-dim"> · {status.next.name} {ageRequirementLabel(status.ageNeeded)}</span> : null}
                 </p>
                 <p className="mt-1 text-xs text-dim">Graduação infantil por idade: o Branco não pode ser pulado; depois dele vai direto ao grau da idade. Uma graduação por ano.</p>
               </>

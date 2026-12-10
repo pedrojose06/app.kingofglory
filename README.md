@@ -74,6 +74,7 @@ As migrations em `supabase/migrations` já estão aplicadas no projeto remoto, c
 | `attendance_insights` | limite de faltas seguidas por professor (`profiles.absence_alert_threshold`) e as views `student_absence_streaks` e `class_turnout` usadas em Pendências |
 | `kids_ranks` | graduação infantil: `ranks.track` e `students.track` (adulto/infantil) e os graus Branco, Amarelo, Laranja e Verde |
 | `kids_rank_age` | `ranks.min_age`: graduação infantil por idade que o aluno completa no ano (11 Branco, 12 Amarelo, 13 Laranja, 14 Verde) |
+| `kids_rank_age_v2` | novas idades da graduação infantil: Branco qualquer idade (`min_age` 0), Amarelo 8, Laranja 10, Verde 14 |
 | `lesson_plan_reminders` | lembrete do plano de aula por push: `lesson_plan_reminders` (um horário por professor, padrão 13:30) e `claim_lesson_plan_reminders()`; o job do cron passa a acordar a Edge Function também para ele |
 | `student_portal` | área do aluno: `student_access` (link secreto por aluno), `rotate_student_access()` e `student_portal(token)`, chamável sem login |
 | `student_signup_requests` | cadastro do aluno sem link: `signup_directory()` (sem login), pedido criado no cadastro (`handle_new_user` lê `student_gym_id`) ou por `request_student_access`, e `list_student_requests`/`approve_student_request`/`reject_student_request` para o professor |

@@ -460,7 +460,7 @@ function PortalView({ data, updatedAt, offline, top, bottom, photoUrl, onSignOut
               {skipNotice ? <p className="mb-2 text-sm font-medium text-accent">{skipNotice}</p> : null}
               {status.byAge ? (
                 <p className="text-sm text-soft">
-                  {status.ageNeeded != null ? `A partir de ${status.ageNeeded} anos (idade que você completa no ano).` : 'Graduação infantil por idade.'}
+                  {status.ageNeeded != null ? (status.ageNeeded === 0 ? 'Qualquer idade.' : `A partir de ${status.ageNeeded} anos (idade que você completa no ano).`) : 'Graduação infantil por idade.'}
                 </p>
               ) : (
                 <>

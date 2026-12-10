@@ -60,7 +60,7 @@ export default function RanksPage() {
                 <span className="block truncate text-xs text-dim">
                   {r.level}
                   {trackOf(r) === 'infantil'
-                    ? (r.min_age != null ? ` · completa ${r.min_age} anos no ano` : ' · sem idade definida')
+                    ? (r.min_age != null ? (r.min_age === 0 ? ' · qualquer idade' : ` · completa ${r.min_age} anos no ano`) : ' · sem idade definida')
                     : r.min_months == null && r.min_percent == null && r.required_classes == null
                     ? ' · sem requisito definido'
                     : ` · ${[r.min_months != null ? `${r.min_months} meses` : null, r.required_classes != null ? `${r.required_classes}${r.min_percent != null ? '*' : ''} treinos` : null].filter(Boolean).join(' · ')}`}
@@ -77,7 +77,7 @@ export default function RanksPage() {
       <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing ? `${editing.grade}º · ${editing.name}${trackOf(editing) === 'infantil' ? ' (infantil)' : ''}` : ''}>
         {byAge ? (
         <div className="space-y-3">
-          <Field label="Idade que completa no ano" hint="Ex.: 11 = pode fazer este grau no ano em que completa 11 anos. O Branco não pode ser pulado; depois dele o aluno vai direto ao grau que a idade permite, uma graduação por ano.">
+          <Field label="Idade que completa no ano" hint="Ex.: 8 = pode fazer este grau no ano em que completa 8 anos; 0 = qualquer idade. O Branco não pode ser pulado; depois dele o aluno vai direto ao grau que a idade permite, uma graduação por ano.">
             <Input inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, ''))} placeholder="—" />
           </Field>
           <Button block loading={save.isPending} onPress={() => save.mutate()}>Salvar</Button>

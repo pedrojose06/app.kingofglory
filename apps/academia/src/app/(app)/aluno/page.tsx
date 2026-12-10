@@ -4,7 +4,7 @@ import {
   type AcademyStudent, type AcademyStudentInput, addGraduation, addStudentBelt, cancelContract, CHARGE_KIND_LABEL, CHARGE_STATE_LABEL,
   chargeTotals, CONTRACT_BILLING_LABEL, contractExtensionCharges, contractExtensionEnd, contractExtensionIssue, contractPeriodState,
   contractTermsOf, type ContractRow, extendContract, formatBRL, formatCpf, formatDateBR, isMinor, isValidCpf,
-  graduationStatus, missedGraduationLabel, linkGuardian, missingLabel, PAYMENT_METHOD_LABEL, savePayer, saveAcademyStudent, setStudentFaceOptOut, todayISO, unlinkGuardian,
+  ageRequirementLabel, graduationStatus, missedGraduationLabel, linkGuardian, missingLabel, PAYMENT_METHOD_LABEL, savePayer, saveAcademyStudent, setStudentFaceOptOut, todayISO, unlinkGuardian,
   updateContractNotes,
 } from '@kog/core'
 import { Badge, Button, Card, DateInput, EmptyState, Field, Input, ProgressBar, RankBand, Select, Textarea } from '@kog/ui'
@@ -399,7 +399,7 @@ function AttendanceSection({ data }: { data: AcademyStudent }) {
             {status.byAge ? (
               <p className="text-sm text-soft">
                 {status.ageThisYear != null ? `Completa ${status.ageThisYear} anos este ano` : 'Sem data de nascimento cadastrada'}
-                {status.ageNeeded != null ? <span className="text-dim"> · {status.next.name} a partir de {status.ageNeeded}</span> : null}
+                {status.ageNeeded != null ? <span className="text-dim"> · {status.next.name} {ageRequirementLabel(status.ageNeeded)}</span> : null}
               </p>
             ) : status.needed != null ? (
               <>

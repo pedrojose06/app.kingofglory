@@ -95,28 +95,30 @@ describe('graduationStatus', () => {
     expect(graduationStatus(prog('r4', null, 1), ranks, '2026-01-01', '2026-02-01').next).toBeNull()
   })
   it('graduação infantil por idade que completa no ano', () => {
-    const kids = [11, 12, 13, 14].map((age, i) =>
+    const kids = [0, 8, 10, 14].map((age, i) =>
       rank(i + 1, { id: `k${i + 1}`, track: 'infantil', name: ['Branco', 'Amarelo', 'Laranja', 'Verde'][i], min_age: age }))
     const all = [...ranks, ...kids]
     const kid = (birthDate: string | null) => ({ track: 'infantil' as const, birthDate })
-    // Completa 11 no ano: Branco.
-    let s = graduationStatus(prog(null, null, 0), all, '2026-01-01', '2026-03-01', kid('2015-12-31'))
-    expect([s.next?.name, s.eligible]).toEqual(['Branco', true])
-    // Completa 10: ainda não.
-    s = graduationStatus(prog(null, null, 0), all, '2026-01-01', '2026-03-01', kid('2016-01-01'))
-    expect([s.next?.name, s.eligible, missingLabel(s)]).toEqual(['Branco', false, 'completa 11 anos em 2027'])
+    // Branco: qualquer idade, mesmo sem data de nascimento.
+    let s = graduationStatus(prog(null, null, 0), all, '2026-01-01', '2026-03-01', kid('2022-12-31'))
+    expect([s.next?.name, s.eligible, missingLabel(s)]).toEqual(['Branco', true, ''])
+    s = graduationStatus(prog(null, null, 0), all, '2026-01-01', '2026-03-01', kid(null))
+    expect([s.next?.name, s.eligible, s.missingBirth]).toEqual(['Branco', true, false])
     // 13 anos sem graduação: Branco não pode ser pulado.
     s = graduationStatus(prog(null, null, 0), all, '2026-01-01', '2026-03-01', kid('2013-05-05'))
     expect([s.next?.name, s.eligible]).toEqual(['Branco', true])
+    // Branco, completa 7 no ano: Amarelo só quando completar 8.
+    s = graduationStatus(prog('k1', '2025-12-13', 0), all, '2025-01-01', '2026-11-14', kid('2019-08-01'))
+    expect([s.next?.name, s.eligible, missingLabel(s)]).toEqual(['Amarelo', false, 'completa 8 anos em 2027'])
+    // Branco, completa 8: Amarelo.
+    s = graduationStatus(prog('k1', '2025-12-13', 0), all, '2025-01-01', '2026-11-14', kid('2018-08-01'))
+    expect([s.next?.name, s.eligible]).toEqual(['Amarelo', true])
     // Mesmo ano da Branco: espera o próximo ano.
-    s = graduationStatus(prog('k1', '2026-02-01', 0), all, '2026-01-01', '2026-03-01', kid('2013-05-05'))
+    s = graduationStatus(prog('k1', '2026-02-01', 0), all, '2026-01-01', '2026-03-01', kid('2016-05-05'))
     expect([s.next?.name, s.eligible, missingLabel(s)]).toEqual(['Laranja', false, 'já graduou este ano; só no próximo'])
     // Ano seguinte, completa 14: direto para Verde.
     s = graduationStatus(prog('k1', '2026-02-01', 0), all, '2026-01-01', '2027-01-10', kid('2013-05-05'))
     expect([s.next?.name, s.eligible]).toEqual(['Verde', true])
-    // Branco aos 11, ano seguinte completa 12: Amarelo.
-    s = graduationStatus(prog('k1', '2025-12-13', 0), all, '2025-01-01', '2026-11-14', kid('2014-08-01'))
-    expect([s.next?.name, s.eligible]).toEqual(['Amarelo', true])
     // Sem nascimento.
     s = graduationStatus(prog('k1', '2025-12-13', 0), all, '2025-01-01', '2026-11-14', kid(null))
     expect([s.next?.name, s.eligible, missingLabel(s)]).toEqual(['Amarelo', false, 'falta a data de nascimento'])
