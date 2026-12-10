@@ -59,9 +59,8 @@ export default function ClassPage() {
   }
 
   const status = overlayClassStatus(c.status, items, c.id)
-  // Professor da academia (o substituto não é): só ele escolhe o substituto e vê as fotos da aula.
+  // Professor da academia (o substituto não é): só ele escolhe o substituto. Fotos, chamada e plano valem para os dois.
   const isMember = !gyms.data || gyms.data.some((g) => g.id === c.gym_id)
-  const tabs = isMember ? TABS : TABS.filter((t) => t.id !== 'fotos')
   const hasPhoto =
     (photos.data?.length ?? 0) > 0 || items.some((i) => i.op.type === 'photo.upload' && i.op.meta.class_id === c.id)
 
@@ -77,7 +76,7 @@ export default function ClassPage() {
     setChosenTab(faceFirst ? 'fotos' : 'chamada')
     setFaceMode(faceFirst)
   }
-  const tab: Tab = chosenTab === 'fotos' && !isMember ? 'chamada' : (chosenTab ?? 'chamada')
+  const tab: Tab = chosenTab ?? 'chamada'
   const setTab = (next: Tab) => {
     if (tab === 'fotos' && next === 'chamada' && faceMode && !hasPhoto) {
       if (!window.confirm('Deseja cancelar a chamada por reconhecimento facial? Você vai fazer a chamada manualmente.')) return
@@ -130,7 +129,7 @@ export default function ClassPage() {
     >
       <SubstituteBanner klass={c} canChange={isMember} onChange={() => setOptionsOpen(true)} />
       <div role="tablist" className="mb-4 flex border-b border-line">
-        {tabs.map((t) => (
+        {TABS.map((t) => (
           <button
             key={t.id}
             role="tab"
@@ -211,9 +210,9 @@ function SubstituteBanner({ klass, canChange, onChange }: { klass: ClassRow; can
       <Repeat className="size-4 shrink-0 text-accent" />
       <p className="min-w-0 flex-1 text-sm text-soft">
         {mine ? (
-          <>Você vai dar esta aula no lugar de <b className="text-text">{name(klass.instructor_id)}</b>. Pode escrever o plano e fazer a chamada.</>
+          <>Você vai dar esta aula no lugar de <b className="text-text">{name(klass.instructor_id)}</b>. Pode escrever o plano, tirar as fotos e fazer a chamada.</>
         ) : (
-          <><b className="text-text">{name(klass.substitute_id)}</b> vai dar esta aula no seu lugar. Vocês dois podem mexer no plano e na chamada.</>
+          <><b className="text-text">{name(klass.substitute_id)}</b> vai dar esta aula no seu lugar. Vocês dois podem mexer no plano, nas fotos e na chamada.</>
         )}
       </p>
       {canChange && !mine ? <Button variant="plain" size="sm" onPress={onChange}>Trocar</Button> : null}
