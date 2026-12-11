@@ -94,10 +94,21 @@ export function FaceReview({ target, progress, result, error, students, otherStu
   const otherIds = useMemo(() => new Set((otherStudents ?? []).map((s) => s.id).filter((id) => !students.some((s) => s.id === id))), [students, otherStudents])
   const outsiderGym = (id: string | null | undefined) => (id && otherIds.has(id) ? (otherGymOf?.(id) ?? 'outra academia') : undefined)
   const usable = useMemo(() => refs.filter((r) => byId.has(r.student_id)), [refs, byId])
-  const suggestions: FaceSuggestion[] = useMemo(
-    () => (result ? suggestForFaces(result.faces.map((f) => f.embedding), usable) : []),
-    [result, usable],
-  )
+  // Preferência para os alunos da academia da aula: primeiro só eles. Quem não bateu com nenhum deles (visita) é
+  // comparado depois com os alunos das outras academias do professor.
+  const suggestions: FaceSuggestion[] = useMemo(() => {
+    if (!result) return []
+    const embeddings = result.faces.map((f) => f.embedding)
+    const local = suggestForFaces(embeddings, usable.filter((r) => !otherIds.has(r.student_id)))
+    const others = usable.filter((r) => otherIds.has(r.student_id))
+    const misses = local.flatMap((s, i) => (s.student_id ? [] : [i]))
+    if (others.length === 0 || misses.length === 0) return local
+    const visit = suggestForFaces(misses.map((i) => embeddings[i]!), others)
+    return local.map((s, i) => {
+      const v = visit[misses.indexOf(i)]
+      return v?.student_id ? { ...v, alternatives: s.alternatives } : s
+    })
+  }, [result, usable, otherIds])
 
   // Recortes (em memória) e decisões iniciais quando chega o resultado.
   useEffect(() => {
