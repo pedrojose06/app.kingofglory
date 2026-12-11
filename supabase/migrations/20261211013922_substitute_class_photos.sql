@@ -5,7 +5,7 @@
 --   - referências dos alunos (face_embeddings) e fotos do cadastro: só da academia da aula, na mesma janela em que ele
 --     já vê os alunos para a chamada (is_gym_substitute: 30 dias atrás até amanhã).
 -- class_photos já aceitava o substituto (can_manage_class). Consentimento e academia seguem garantidos pelos triggers.
--- Rollback: supabase/rollback/20261210140000_substitute_class_photos.down.sql
+-- Rollback: supabase/rollback/20261211013922_substitute_class_photos.down.sql
 
 -- Caminho {gym_id}/{class_id}/{photo}.jpg de uma aula em que o usuário é o substituto.
 create or replace function public.is_substitute_photo_path(p_name text) returns boolean

@@ -1,4 +1,4 @@
--- Desfaz 20261210140000_substitute_class_photos (o substituto volta a não ter fotos na aula).
+-- Desfaz 20261211013922_substitute_class_photos (o substituto volta a não ter fotos na aula).
 
 drop policy if exists class_photos_obj_select_substitute on storage.objects;
 drop policy if exists class_photos_obj_insert_substitute on storage.objects;
