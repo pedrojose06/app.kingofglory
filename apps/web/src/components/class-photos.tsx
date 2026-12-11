@@ -10,7 +10,7 @@ import { FaceReview, type FaceReviewTarget } from '@/components/face-review'
 import { analyzePhoto, faceModelsCached, type AnalyzedPhoto, type FaceProgress } from '@kog/face-kit'
 import { bootstrapSignupReferences } from '@/lib/face/signup-refs'
 import { outbox, useOnline, useOutbox } from '@/lib/outbox'
-import { useClassAttendance, useClassPhotos, useFaceReferences, useProfile, useSave, useStudents } from '@/lib/queries'
+import { useClassAttendance, useClassPhotos, useFaceReferences, useFaceReferencesOfGyms, useGymName, useGyms, useProfile, useSave, useStudents } from '@/lib/queries'
 import { db } from '@/lib/supabase'
 import { toast, toastError } from '@/lib/toast'
 
@@ -77,6 +77,19 @@ export function ClassPhotos({ klass }: { klass: ClassRow }) {
   const hasInactive = inactiveIds.size > 0
   const faceStudents = useMemo(() => consenting.filter((s) => s.active || includeInactive), [consenting, includeInactive])
   const refs = useFaceReferences(klass.gym_id, faceStudents.length > 0)
+  // Alunos das outras academias que o professor enxerga (também com consentimento): se um deles aparecer na foto, o app
+  // pergunta "Esta pessoa é Fulano da Academia X?" e, confirmado, a presença fica como avulsa.
+  // Só academias em que o professor dá aula (a avulsa é registrada lá; de outra aula substituída, não).
+  const gymNameOf = useGymName()
+  const gyms = useGyms()
+  const otherStudents = useMemo(() => {
+    const mine = new Set((gyms.data ?? []).map((g) => g.id))
+    return (students.data ?? []).filter((s) => s.gym_id !== klass.gym_id && mine.has(s.gym_id) && s.image_consent_at && (s.active || includeInactive))
+  }, [students.data, gyms.data, klass.gym_id, includeInactive])
+  const otherGymIds = useMemo(() => [...new Set(otherStudents.map((s) => s.gym_id))], [otherStudents])
+  const otherRefs = useFaceReferencesOfGyms(otherGymIds, otherStudents.length > 0)
+  const allRefs = useMemo(() => [...(refs.data ?? []), ...otherRefs.data], [refs.data, otherRefs.data])
+  const otherById = useMemo(() => new Map(otherStudents.map((s) => [s.id, s])), [otherStudents])
   const [faceQueue, setFaceQueue] = useState<{ photoId: string; file: File }[]>([])
   const [review, setReview] = useState<{ target: FaceReviewTarget; progress: FaceProgress | null; result: AnalyzedPhoto | null; error: string | null } | null>(null)
 
@@ -120,7 +133,7 @@ export function ClassPhotos({ klass }: { klass: ClassRow }) {
         queued.push({ photoId, file })
       }
       // Reconhecimento: no próprio celular, com a foto original (mais nítida que a comprimida enviada).
-      if (faceStudents.length === 0) {
+      if (faceStudents.length === 0 && otherStudents.length === 0) {
         toast('Foto salva. Para presença pelo rosto, marque "Autorizou uso de imagem" nos alunos.')
       } else if (online || (await faceModelsCached())) {
         setFaceQueue((q) => [...q, ...queued])
@@ -166,7 +179,13 @@ export function ClassPhotos({ klass }: { klass: ClassRow }) {
         result={review?.result ?? null}
         error={review?.error ?? null}
         students={faceStudents}
-        refs={refs.data ?? []}
+        otherStudents={otherStudents}
+        otherGymOf={(id) => {
+          const s = otherById.get(id)
+          return s ? gymNameOf(s.gym_id) : undefined
+        }}
+        outsiderWalkIn={{ date: klass.date, location: gymNameOf(klass.gym_id), nameOf: (id) => otherById.get(id)?.name ?? 'Aluno' }}
+        refs={allRefs}
         statusOf={statusOf}
         autoApproveMin={profile.data?.face_auto_approve_min}
         detailOf={(id) => (inactiveIds.has(id) ? 'Inativo' : undefined)}

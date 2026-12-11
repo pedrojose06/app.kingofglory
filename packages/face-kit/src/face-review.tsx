@@ -42,6 +42,11 @@ export interface FaceReviewSave {
   added: StoredReference[]
   /** Alunos que o professor confirmou e que ainda não estavam presentes: a presença deve ser marcada pelo rosto. */
   toMark: string[]
+  /**
+   * Alunos de outra academia que o professor confirmou na foto. Não entram na chamada nem no aprendizado desta aula
+   * (o banco só aceita alunos da academia da aula); o app decide o que fazer (no app do professor: presença avulsa).
+   */
+  outsiders: string[]
 }
 
 export interface FaceReviewProps {
@@ -52,6 +57,13 @@ export interface FaceReviewProps {
   error: string | null
   /** Alunos que podem ser reconhecidos: da academia, ativos e com consentimento de imagem. */
   students: readonly Student[]
+  /**
+   * Alunos de outras academias do professor, também com consentimento. Só servem para o alerta
+   * "Esta pessoa é Fulano da Academia X?" (não aparecem em "Escolher aluno" nem são aprovados automaticamente).
+   */
+  otherStudents?: readonly Student[]
+  /** Nome da academia de um aluno de outra academia (para o alerta). */
+  otherGymOf?: (studentId: string) => string | undefined
   refs: readonly StoredReference[]
   statusOf: ReadonlyMap<string, AttendanceStatus>
   autoApproveMin: number | null | undefined
@@ -73,12 +85,14 @@ const STAGE_LABEL: Record<FaceProgress['stage'], string> = {
   signup: 'Lendo as fotos do cadastro dos alunos',
 }
 
-export function FaceReview({ target, progress, result, error, students, refs, statusOf, autoApproveMin, detailOf, pickerHeader, pickerNote, onSave, onClose }: FaceReviewProps) {
+export function FaceReview({ target, progress, result, error, students, otherStudents, otherGymOf, refs, statusOf, autoApproveMin, detailOf, pickerHeader, pickerNote, onSave, onClose }: FaceReviewProps) {
   const [crops, setCrops] = useState<string[]>([])
   const [decisions, setDecisions] = useState<Map<number, Decision>>(new Map())
   const [picking, setPicking] = useState<number | null>(null)
 
-  const byId = useMemo(() => new Map(students.map((s) => [s.id, s])), [students])
+  const byId = useMemo(() => new Map([...(otherStudents ?? []), ...students].map((s) => [s.id, s])), [students, otherStudents])
+  const otherIds = useMemo(() => new Set((otherStudents ?? []).map((s) => s.id).filter((id) => !students.some((s) => s.id === id))), [students, otherStudents])
+  const outsiderGym = (id: string | null | undefined) => (id && otherIds.has(id) ? (otherGymOf?.(id) ?? 'outra academia') : undefined)
   const usable = useMemo(() => refs.filter((r) => byId.has(r.student_id)), [refs, byId])
   const suggestions: FaceSuggestion[] = useMemo(
     () => (result ? suggestForFaces(result.faces.map((f) => f.embedding), usable) : []),
@@ -97,7 +111,7 @@ export function FaceReview({ target, progress, result, error, students, refs, st
     })
     const initial = new Map<number, Decision>()
     suggestions.forEach((s, i) => {
-      if (s.student_id && shouldAutoApprove(s.confidence, autoApproveMin)) initial.set(i, { kind: 'auto', studentId: s.student_id })
+      if (s.student_id && !otherIds.has(s.student_id) && shouldAutoApprove(s.confidence, autoApproveMin)) initial.set(i, { kind: 'auto', studentId: s.student_id })
     })
     setDecisions(initial)
     setPicking(null)
@@ -132,11 +146,18 @@ export function FaceReview({ target, progress, result, error, students, refs, st
     }
     const items: FaceDecisionItem[] = []
     const added: StoredReference[] = []
+    const outsiders: string[] = []
     const now = new Date().toISOString()
     for (const [i, d] of decisions) {
       const face = result.faces[i]
       const sug = suggestions[i]
       if (!face || !sug) continue
+      if (d.studentId && otherIds.has(d.studentId)) {
+        outsiders.push(d.studentId)
+        continue
+      }
+      // A sugestão de outra academia não vai para o banco (só aceita alunos da academia da aula).
+      const suggested = sug.student_id && otherIds.has(sug.student_id) ? null : sug.student_id
       const existing = [...refs, ...added].filter((r) => r.student_id === d.studentId).map((r) => r.vector)
       const learn = d.studentId != null && shouldAddReference(face.embedding, existing, d.kind)
       const embeddingId = learn ? crypto.randomUUID() : undefined
@@ -144,15 +165,15 @@ export function FaceReview({ target, progress, result, error, students, refs, st
         photo_id: target.photoId,
         face_index: i,
         bbox: normalizeBox(face.box, result.width, result.height),
-        suggested_student_id: sug.student_id,
-        score: sug.student_id ? Math.round(sug.confidence * 1000) / 1000 : null,
+        suggested_student_id: suggested,
+        score: suggested ? Math.round(sug.confidence * 1000) / 1000 : null,
         student_id: d.studentId,
         decision: d.kind,
         ...(learn && embeddingId ? { embedding_id: embeddingId, embedding: face.embedding.map((v) => Math.round(v * 1e6) / 1e6) } : {}),
       })
       if (learn && embeddingId && d.studentId) added.push({ id: embeddingId, student_id: d.studentId, vector: face.embedding, created_at: now })
     }
-    if (items.length === 0) return onClose()
+    if (items.length === 0 && outsiders.length === 0) return onClose()
     const toMark = [
       ...new Set(
         items.flatMap((item) => {
@@ -162,7 +183,7 @@ export function FaceReview({ target, progress, result, error, students, refs, st
         }),
       ),
     ]
-    onSave({ target, items, added, toMark })
+    onSave({ target, items, added, toMark, outsiders })
     onClose()
   }
 
@@ -231,6 +252,7 @@ export function FaceReview({ target, progress, result, error, students, refs, st
                 }}
                 statusOf={statusOf}
                 detailOf={detailOf}
+                outsiderGym={outsiderGym}
                 pickerHeader={pickerHeader}
                 pickerNote={pickerNote}
                 walkIn={walkIn}
@@ -267,6 +289,8 @@ interface CardProps {
   takenBy: (studentId: string) => boolean
   statusOf: ReadonlyMap<string, AttendanceStatus>
   detailOf: ((studentId: string) => string | undefined) | undefined
+  /** Nome da academia quando o aluno é de outra academia (alerta). */
+  outsiderGym: (studentId: string | null | undefined) => string | undefined
   pickerHeader: ReactNode
   pickerNote: string | undefined
   walkIn: boolean
@@ -274,10 +298,12 @@ interface CardProps {
   onPick: () => void
 }
 
-function FaceCard({ crop, suggestion, decision, picking, byId, students, takenBy, statusOf, detailOf, pickerHeader, pickerNote, walkIn, onDecide, onPick }: CardProps) {
+function FaceCard({ crop, suggestion, decision, picking, byId, students, takenBy, statusOf, detailOf, outsiderGym, pickerHeader, pickerNote, walkIn, onDecide, onPick }: CardProps) {
   const suggested = suggestion.student_id ? byId.get(suggestion.student_id) : undefined
   const chosen = decision?.studentId ? byId.get(decision.studentId) : undefined
   const already = (id: string) => statusOf.get(id) === 'present' || statusOf.get(id) === 'late'
+  const suggestedFrom = outsiderGym(suggested?.id)
+  const chosenFrom = outsiderGym(chosen?.id)
 
   return (
     <Card className="p-3">
@@ -295,11 +321,22 @@ function FaceCard({ crop, suggestion, decision, picking, byId, students, takenBy
                 <Badge tone="success">{decision.kind === 'auto' ? 'Aprovado automaticamente' : 'Confirmado'}</Badge>
               )}
               {chosen ? <p className="mt-1.5 truncate font-bold text-text">{chosen.name}</p> : null}
-              {chosen && detailOf?.(chosen.id) ? <p className="truncate text-xs text-dim">{detailOf(chosen.id)}</p> : null}
-              {chosen && already(chosen.id) ? <p className="text-xs text-dim">{walkIn ? 'Já estava marcado na lista' : 'Já estava presente'}</p> : null}
+              {chosenFrom ? (
+                <p className="text-xs text-warning">Aluno da {chosenFrom}: não entra na chamada desta aula{walkIn ? '' : ' (fica como presença avulsa)'}.</p>
+              ) : chosen && detailOf?.(chosen.id) ? <p className="truncate text-xs text-dim">{detailOf(chosen.id)}</p> : null}
+              {chosen && !chosenFrom && already(chosen.id) ? <p className="text-xs text-dim">{walkIn ? 'Já estava marcado na lista' : 'Já estava presente'}</p> : null}
               <button type="button" onClick={() => onDecide(null)} className="mt-1 block text-xs font-bold uppercase tracking-[0.08em] text-accent">
                 Desfazer
               </button>
+            </>
+          ) : suggested && suggestedFrom ? (
+            <>
+              <Badge tone="warning">Aluno de outra academia</Badge>
+              <p className="mt-1.5 text-sm text-soft">Esta pessoa é</p>
+              <p className="font-bold leading-snug text-text">
+                {suggested.name} <span className="font-normal text-soft">da</span> {suggestedFrom}?{' '}
+                <span className="font-normal text-accent">({formatConfidence(suggestion.confidence)})</span>
+              </p>
             </>
           ) : suggested ? (
             <>
