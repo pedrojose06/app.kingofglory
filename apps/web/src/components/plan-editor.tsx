@@ -95,6 +95,10 @@ export function PlanEditor({ classId, gymId, shareContext }: { classId: string; 
     }
     return <Loading />
   }
+  // O editor só lê o conteúdo ao montar: abrir com a cópia do cache e receber a do servidor depois deixaria na tela
+  // uma versão velha (ex.: vazia, antes de o substituto escrever) — e digitar nela sobrescreveria o plano.
+  // Com rede, espera a leitura do servidor; offline (ou se ela falhar), segue com o cache.
+  if (!pendingItem && !plan.isFetchedAfterMount && plan.fetchStatus === 'fetching') return <Loading />
 
   const saved = pendingItem?.op.type === 'plan.save' ? pendingItem.op.content : (plan.data?.content ?? null)
   // Plano ainda sem texto: abre com o esqueleto do modelo. Só é salvo quando o professor escreve algo,
