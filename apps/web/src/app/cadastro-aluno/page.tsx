@@ -279,7 +279,7 @@ export default function StudentSignupPage() {
                   <DateInput value={graduatedAt} onChange={(e) => setGraduatedAt(e.target.value)} max={todayISO()} disabled={!rankId} required={!!rankId} />
                 </Field>
               </div>
-              <Field label="WhatsApp (opcional)">
+              <Field label="WhatsApp (opcional)" hint="Com DDD. Para o professor e a academia falarem com você.">
                 <Input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
               </Field>
               <Card className="p-3">

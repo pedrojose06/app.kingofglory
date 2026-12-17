@@ -115,6 +115,7 @@ As migrations em `supabase/migrations` já estão aplicadas no projeto remoto, c
 | `substitute_attendance_reminder` | lembrete de chamada da aula com substituto: dispara no horário do lembrete do professor da aula e vai para o substituto (`claim_attendance_reminders` devolve um item por lembrete e destinatário, com `substitute`, `instructor`, `name` e, só para o substituto, `email`); sem push no aparelho, a Edge Function manda por e-mail com o link da chamada |
 | `substitute_assigned_push` | push para o professor do app escolhido como substituto ("Você vai dar uma aula"): `classes.substitute_notify_pending`, trigger que acorda a Edge Function na hora e `claim_substitute_notifications()`; quem é só da equipe do sistema da academia não recebe |
 | `instructor_student_photo` | foto do aluno colocada à mão pelo professor no app (mesma `students.photo_path` do sistema da academia): policies `student_photos_obj_*_instructor` para `is_gym_member` e `set_student_photo` liberado ao professor da academia. Nas listas do app a foto do cadastro do aluno tem preferência e substitui a colocada à mão |
+| `signup_request_apply_phone` | ao aprovar o pedido ligando a um aluno já cadastrado, o WhatsApp do cadastro passa para o aluno sem telefone (o número posto pelo professor fica); preenche os alunos já aprovados |
 
 Para criar uma migration nova e aplicar (com a CLI do Supabase):
 
