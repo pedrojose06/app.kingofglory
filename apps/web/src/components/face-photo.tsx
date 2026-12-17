@@ -50,7 +50,8 @@ async function hasFace(photo: Blob): Promise<boolean> {
   try {
     // Folga em volta: numa selfie o rosto ocupa quase tudo e o detector acha melhor com margem.
     return (await countFaces(photo, undefined, { pad: 1.5 })) > 0
-  } catch {
+  } catch (error) {
+    console.warn('Não foi possível conferir o rosto da foto; ela segue sem a conferência.', error)
     return true
   }
 }
