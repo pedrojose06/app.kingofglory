@@ -12,7 +12,8 @@ import type { WorkerRequest, WorkerResponse } from './protocol'
 type Scope = { postMessage(msg: WorkerResponse): void; onmessage: ((e: MessageEvent<WorkerRequest>) => void) | null }
 const scope = self as unknown as Scope
 
-let sessions: Promise<{ detector: ort.InferenceSession; embedder: ort.InferenceSession }> | undefined
+let detectorSession: Promise<ort.InferenceSession> | undefined
+let embedderSession: Promise<ort.InferenceSession> | undefined
 
 async function download(url: string, onBytes: (n: number) => void): Promise<Uint8Array> {
   const res = await fetch(url)
@@ -36,34 +37,38 @@ async function download(url: string, onBytes: (n: number) => void): Promise<Uint
   return out
 }
 
-function load(req: Extract<WorkerRequest, { type: 'analyze' | 'warmup' }>) {
-  if (sessions) return sessions
+const SESSION_OPTIONS: ort.InferenceSession.SessionOptions = { executionProviders: ['wasm'], graphOptimizationLevel: 'all', logSeverityLevel: 3 }
+
+/** Prepara o detector e, com `withEmbedder`, o modelo do vetor. Cada um é baixado uma vez só. */
+async function load(req: Extract<WorkerRequest, { type: 'analyze' | 'warmup' | 'detect' }>, withEmbedder: boolean) {
   ort.env.wasm.wasmPaths = req.assets.ortBase
   // Sem cross-origin isolation não há threads; uma thread com SIMD já atende.
   ort.env.wasm.numThreads = 1
   ort.env.logLevel = 'error'
-  const total = req.assets.totalBytes
+  const total = withEmbedder ? req.assets.totalBytes : req.assets.detectorBytes
   let loaded = 0
   const progress = (n: number) => {
     loaded += n
     scope.postMessage({ id: req.id, type: 'progress', stage: 'download', done: Math.min(loaded, total), total })
   }
-  sessions = (async () => {
-    const [det, emb] = await Promise.all([download(req.assets.detector, progress), download(req.assets.embedder, progress)])
-    const opts: ort.InferenceSession.SessionOptions = { executionProviders: ['wasm'], graphOptimizationLevel: 'all', logSeverityLevel: 3 }
-    const detector = await ort.InferenceSession.create(det, opts)
-    const embedder = await ort.InferenceSession.create(emb, opts)
-    return { detector, embedder }
-  })()
-  sessions.catch(() => {
-    sessions = undefined
-  })
-  return sessions
+  const session = (url: string) => {
+    const p = download(url, progress).then((bytes) => ort.InferenceSession.create(bytes, SESSION_OPTIONS))
+    return p
+  }
+  if (!detectorSession) {
+    detectorSession = session(req.assets.detector)
+    detectorSession.catch(() => { detectorSession = undefined })
+  }
+  if (withEmbedder && !embedderSession) {
+    embedderSession = session(req.assets.embedder)
+    embedderSession.catch(() => { embedderSession = undefined })
+  }
+  const [detector, embedder] = await Promise.all([detectorSession, withEmbedder ? embedderSession! : Promise.resolve(undefined)])
+  return { detector, embedder }
 }
 
-async function analyze(req: Extract<WorkerRequest, { type: 'analyze' }>) {
-  const { detector, embedder } = await load(req)
-  const img: RgbaImage = { data: new Uint8ClampedArray(req.image.data), width: req.image.width, height: req.image.height }
+/** Rostos da foto (caixa, pontos e nota), já sem repetidos. */
+async function findFaces(req: Extract<WorkerRequest, { type: 'analyze' | 'detect' }>, detector: ort.InferenceSession, img: RgbaImage): Promise<Detection[]> {
   const regions = planDetectionRegions(img.width, img.height)
   const found: Detection[] = []
   for (const [i, region] of regions.entries()) {
@@ -73,14 +78,28 @@ async function analyze(req: Extract<WorkerRequest, { type: 'analyze' }>) {
     const raw = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.data as Float32Array]))
     found.push(...toPhotoCoords(decodeDetections(raw), region))
   }
-  const faces = finalizeDetections(found)
+  return finalizeDetections(found)
+}
+
+const imageOf = (req: Extract<WorkerRequest, { type: 'analyze' | 'detect' }>): RgbaImage =>
+  ({ data: new Uint8ClampedArray(req.image.data), width: req.image.width, height: req.image.height })
+
+async function detect(req: Extract<WorkerRequest, { type: 'detect' }>) {
+  const { detector } = await load(req, false)
+  scope.postMessage({ id: req.id, type: 'detected', faces: await findFaces(req, detector, imageOf(req)) })
+}
+
+async function analyze(req: Extract<WorkerRequest, { type: 'analyze' }>) {
+  const { detector, embedder } = await load(req, true)
+  const img = imageOf(req)
+  const faces = await findFaces(req, detector, img)
   const result = []
   for (const [i, face] of faces.entries()) {
     scope.postMessage({ id: req.id, type: 'progress', stage: 'embed', done: i, total: faces.length })
     const aligned = alignFace(img, face.landmarks)
     const input = new ort.Tensor('float32', toEmbedderTensor(aligned), [1, 3, ALIGNED_SIZE, ALIGNED_SIZE])
-    const out = await embedder.run({ [embedder.inputNames[0]!]: input })
-    const vec = out[embedder.outputNames[0]!]!.data as Float32Array
+    const out = await embedder!.run({ [embedder!.inputNames[0]!]: input })
+    const vec = out[embedder!.outputNames[0]!]!.data as Float32Array
     result.push({ ...face, embedding: normalize(vec) })
   }
   scope.postMessage({ id: req.id, type: 'result', faces: result })
@@ -88,6 +107,9 @@ async function analyze(req: Extract<WorkerRequest, { type: 'analyze' }>) {
 
 scope.onmessage = (e) => {
   const req = e.data
-  const run = req.type === 'warmup' ? load(req).then(() => scope.postMessage({ id: req.id, type: 'ready' })) : analyze(req)
+  const run =
+    req.type === 'warmup' ? load(req, true).then(() => scope.postMessage({ id: req.id, type: 'ready' }))
+      : req.type === 'detect' ? detect(req)
+        : analyze(req)
   run.catch((error: unknown) => scope.postMessage({ id: req.id, type: 'error', message: (error as Error)?.message ?? String(error) }))
 }
