@@ -46,7 +46,8 @@ export const keys = {
   studentRequests: ['student-requests'] as const,
   studentTransfers: ['student-transfers'] as const,
   transferTargets: ['student-transfers', 'targets'] as const,
-  studentPhotos: ['students', 'photos'] as const,
+  // v2: foto do cadastro ou colocada à mão ({ url, source }); a v1 guardava só a URL.
+  studentPhotos: ['students', 'photos', 'v2'] as const,
   signupRanks: ['signup', 'ranks'] as const,
   studentClassReminder: ['student-portal', 'me', 'class-reminder'] as const,
   inviteInfo: (token: string) => ['invite-info', token] as const,

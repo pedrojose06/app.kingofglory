@@ -12,6 +12,7 @@ export const FACE_ASSETS: FaceAssets = {
   detector: '/models/yunet-2023mar.onnx',
   embedder: '/models/sface-2021dec-int8.onnx',
   totalBytes: 232_589 + 9_896_933,
+  detectorBytes: 232_589,
 }
 const ALL_ASSETS = [FACE_ASSETS.detector, FACE_ASSETS.embedder, `${FACE_ASSETS.ortBase}ort-wasm-simd-threaded.wasm`]
 
@@ -41,7 +42,7 @@ function getWorker(): Worker {
     if (msg.type === 'progress') return p.onProgress?.({ stage: msg.stage, done: msg.done, total: msg.total })
     pending.delete(msg.id)
     if (msg.type === 'error') p.reject(new Error(msg.message))
-    else p.resolve(msg.type === 'result' ? msg.faces : undefined)
+    else p.resolve(msg.type === 'result' || msg.type === 'detected' ? msg.faces : undefined)
   }
   worker.onerror = (e) => {
     for (const p of pending.values()) p.reject(new Error(e.message || 'Falha no reconhecimento facial'))
@@ -105,6 +106,18 @@ export async function analyzePhoto(file: Blob, onProgress?: (p: FaceProgress) =>
     [buffer],
   )
   return { faces, width, height, canvas }
+}
+
+/**
+ * Quantos rostos há na foto, sem calcular o vetor de cada um: baixa só o detector (~230 KB), não o modelo de
+ * reconhecimento. Para conferir se a foto mostra um rosto. `pad` como em `analyzePhoto`.
+ */
+export async function countFaces(file: Blob, onProgress?: (p: FaceProgress) => void, opts: { pad?: number } = {}): Promise<number> {
+  const canvas = await decode(file, opts.pad)
+  const { width, height } = canvas
+  const buffer = canvas.getContext('2d')!.getImageData(0, 0, width, height).data.buffer as ArrayBuffer
+  const faces = await call<unknown[]>({ type: 'detect', assets: FACE_ASSETS, image: { data: buffer, width, height } }, onProgress, [buffer])
+  return faces.length
 }
 
 /** Caixa normalizada (0..1), o que vai para o banco. */

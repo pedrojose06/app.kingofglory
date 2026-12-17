@@ -3,8 +3,7 @@
 import {
   createGuardianSignLink, formatDateBR, GUARDIAN_CONSENT_ACCEPT, GUARDIAN_CONSENT_LABEL, guardianConsentFileIssue, guardianConsentUrl,
   guardianSignUrl, guardianTermStatus, keys, maskCpf, reviewGuardianConsent, submitMyGuardianConsent, uploadGuardianConsent,
-  type GuardianConsent, type GuardianConsentStatus, type GuardianReview, type GuardianSignLink, type MyStudentAccount, type Student,
-} from '@kog/core'
+  type GuardianConsent, type GuardianConsentStatus, type GuardianReview, type GuardianSignLink, type MyStudentAccount, type Student, whatsappUrl } from '@kog/core'
 import { Badge, Button, Card, Chip, Field, Sheet, Textarea } from '@kog/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, Clock, Copy, Download, Eye, FileCheck2, FilePlus2, FileSignature, FileUp, MessageCircle, PenLine, Share2, X } from 'lucide-react'
@@ -231,8 +230,7 @@ export function GuardianSignLinkCard({ studentId, studentName, phone }: { studen
   const message =
     `Olá! Para ${first} usar o app da King of Glory, o responsável precisa autorizar. ` +
     `É só abrir o link, preencher e assinar na tela do celular (leva 2 minutos): ${url}`
-  const digits = (phone ?? '').replace(/\D/g, '')
-  const wa = `https://wa.me/${digits.length === 10 || digits.length === 11 ? `55${digits}` : digits}?text=${encodeURIComponent(message)}`
+  const wa = whatsappUrl(phone, message)
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
   async function copy() {

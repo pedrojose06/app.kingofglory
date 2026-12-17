@@ -2,13 +2,12 @@
 
 import {
   addGraduation, birthDateIssue, createStudent, firstIssue, guardianTermStatus, isMinor, keys, RANK_TRACKS, ranksOfTrack, studentInput, TRACK_LABEL,
-  trackOf, updateStudent, uploadGuardianConsent, type Gym, type Rank, type RankTrack, type Student,
-} from '@kog/core'
+  trackOf, updateStudent, uploadGuardianConsent, type Gym, type Rank, type RankTrack, type Student, formatPhone } from '@kog/core'
 import { Button, Chip, DateInput, Field, Input, Select, Sheet, Textarea } from '@kog/ui'
 import { useEffect, useState } from 'react'
 import { StudentAvatar } from '@/components/common'
 import { GuardianTermStep } from '@/components/guardian-term'
-import { useGuardianConsents, useSave, useStudentPhotos, useToday } from '@/lib/queries'
+import { useGuardianConsents, useSave, useStudentPhotoLinks, useToday } from '@/lib/queries'
 import { db } from '@/lib/supabase'
 import { errorMessage, toast } from '@/lib/toast'
 
@@ -29,10 +28,12 @@ export interface StudentFormProps {
 }
 
 export function StudentForm({ open, onClose, gyms, ranks, student, defaultGymId, defaultName, onCreated, createdMessage }: StudentFormProps) {
-  const photos = useStudentPhotos()
+  const photos = useStudentPhotoLinks()
   const consents = useGuardianConsents()
   const today = useToday()
-  const photoUrl = student ? photos.data?.[student.id] : undefined
+  const photo = student ? photos.data?.[student.id] : undefined
+  // Só a do cadastro: a colocada à mão o professor troca no perfil do aluno.
+  const signupPhoto = photo?.source === 'signup' ? photo.url : undefined
   const [name, setName] = useState('')
   const [gymId, setGymId] = useState('')
   const [phone, setPhone] = useState('')
@@ -49,7 +50,7 @@ export function StudentForm({ open, onClose, gyms, ranks, student, defaultGymId,
     if (!open) return
     setName(student?.name ?? defaultName ?? '')
     setGymId(student?.gym_id ?? defaultGymId ?? gyms[0]?.id ?? '')
-    setPhone(student?.phone ?? '')
+    setPhone(formatPhone(student?.phone))
     setBirth(student?.birth_date ?? '')
     setStartedOn(student?.started_on ?? student?.created_at.slice(0, 10) ?? '')
     setAfterGrad(student?.opening_after_grad?.toString() ?? '')
@@ -119,9 +120,9 @@ export function StudentForm({ open, onClose, gyms, ranks, student, defaultGymId,
           save.mutate(false)
         }}
       >
-        {photoUrl && student ? (
+        {signupPhoto && student ? (
           <div className="flex items-center gap-3">
-            <StudentAvatar url={photoUrl} name={student.name} className="size-16 text-lg" />
+            <StudentAvatar url={signupPhoto} name={student.name} className="size-16 text-lg" />
             <p className="text-xs text-dim">Foto e nome que o aluno informou no cadastro dele.</p>
           </div>
         ) : null}
@@ -136,7 +137,7 @@ export function StudentForm({ open, onClose, gyms, ranks, student, defaultGymId,
           </Field>
         ) : null}
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Telefone">
+          <Field label="WhatsApp" hint="Sem o + vale o Brasil (+55).">
             <Input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" />
           </Field>
           <Field label="Nascimento" hint={birthHint}>

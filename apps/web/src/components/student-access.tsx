@@ -2,8 +2,7 @@
 
 import {
   DEFAULT_STUDENT_LINK_HOURS, STUDENT_LINK_HOURS, formatDateBR, getStudentAccess, keys, revokeStudentAccess, rotateStudentAccess,
-  studentPortalUrl, unlinkStudentAccount, type Student,
-} from '@kog/core'
+  studentPortalUrl, unlinkStudentAccount, type Student, whatsappUrl } from '@kog/core'
 import { Badge, Button, Card, Chip } from '@kog/ui'
 import { Copy, Link2, MessageCircle, UserCheck } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -14,12 +13,6 @@ import { useSave } from '@/lib/queries'
 import { db } from '@/lib/supabase'
 import { toast, toastError } from '@/lib/toast'
 
-/** wa.me exige o número com DDI; telefones brasileiros cadastrados sem o 55 ganham o prefixo. */
-function whatsappUrl(phone: string | null, text: string): string {
-  let digits = (phone ?? '').replace(/\D/g, '')
-  if (digits.length === 10 || digits.length === 11) digits = `55${digits}`
-  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
-}
 
 const hoursLabel = (h: number) => (h < 48 ? `${h} horas` : `${h / 24} dias`)
 

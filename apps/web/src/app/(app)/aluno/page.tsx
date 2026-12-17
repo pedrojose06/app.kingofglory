@@ -2,18 +2,18 @@
 
 import {
   addGraduation, ageRequirementLabel, attendanceStats, formatScore, graduationEditInput, updateGraduation, formatMonthsSpan, graduationRecaps, birthDatePending, deleteGraduation, firstIssue, formatDateBR, formatMonth, graduationInput, graduationStatus, missedGraduationLabel,
-  guardianTermStatus, keys, missingLabel, ranksOfTrack, setImageConsent, trackOf, updateStudent, walkInLabel, type Graduation,
-} from '@kog/core'
+  guardianTermStatus, keys, missingLabel, ranksOfTrack, setImageConsent, trackOf, updateStudent, walkInLabel, type Graduation, formatPhone, whatsappUrl } from '@kog/core'
 import { Badge, Button, Card, Chip, DateInput, EmptyState, Field, Input, ProgressBar, RankBand, Select, Sheet, Textarea } from '@kog/ui'
 import { Pencil } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Section, StatusBadge, StudentAvatar, studentSince, useParam } from '@/components/common'
+import { Section, StatusBadge, studentSince, useParam } from '@/components/common'
 import { Loading, Page } from '@/components/shell'
 import { GuardianTermSection } from '@/components/guardian-term'
 import { StudentAccessSection } from '@/components/student-access'
 import { StudentForm } from '@/components/student-form'
+import { StudentPhotoSection } from '@/components/student-photo'
 import { StudentTransferSection } from '@/components/student-transfer'
-import { useGraduationSchedule, useGraduations, useGuardianConsents, useGyms, useProgress, useRanks, useSave, useStudentAttendance, useStudentPhotos, useStudents, useToday } from '@/lib/queries'
+import { useGraduationSchedule, useGraduations, useGuardianConsents, useGyms, useProgress, useRanks, useSave, useStudentAttendance, useStudents, useToday } from '@/lib/queries'
 import { db } from '@/lib/supabase'
 import { toast } from '@/lib/toast'
 
@@ -27,9 +27,7 @@ export default function StudentPage() {
   const schedule = useGraduationSchedule()
   const attendance = useStudentAttendance(id)
   const graduations = useGraduations(id)
-  const photos = useStudentPhotos()
   const consents = useGuardianConsents()
-  const [photoOpen, setPhotoOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [gradOpen, setGradOpen] = useState(false)
   const [gradRank, setGradRank] = useState('')
@@ -114,7 +112,6 @@ export default function StudentPage() {
   const openingPresent = student.opening_present ?? 0
   const openingAbsent = student.opening_absent ?? 0
   const shown = showAll ? rows : rows.slice(0, 12)
-  const photoUrl = photos.data?.[student.id]
   const lastGraduated = progress.data?.find((p) => p.student_id === id)?.last_graduated_at
   const openingFrom = student.opening_from ?? student.opening_until
   const openingExcluded = openingPresent > 0 && !!lastGraduated && !!openingFrom && lastGraduated >= openingFrom
@@ -130,17 +127,7 @@ export default function StudentPage() {
       back
       actions={<Button variant="ghost" size="sm" onPress={() => setEditOpen(true)} aria-label="Editar aluno"><Pencil className="size-4" /></Button>}
     >
-      {photoUrl ? (
-        <>
-          <button type="button" onClick={() => setPhotoOpen(true)} aria-label={`Ver foto de ${student.name}`} className="mx-auto mb-4 block">
-            <StudentAvatar url={photoUrl} name={student.name} className="size-28 text-2xl ring-2 ring-line-strong" />
-          </button>
-          <Sheet open={photoOpen} onClose={() => setPhotoOpen(false)} title={student.name}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photoUrl} alt={`Foto de ${student.name}`} className="w-full rounded" />
-          </Sheet>
-        </>
-      ) : null}
+      <StudentPhotoSection student={student} />
       {birthDatePending(student) ? (
         <Card className="mb-4 flex items-center gap-3 border-warning p-3">
           <div className="min-w-0 flex-1">
@@ -359,7 +346,7 @@ export default function StudentPage() {
 
       <Section title="Cadastro">
         <Card className="divide-y divide-line text-sm">
-          {student.phone ? <div className="flex justify-between px-3 py-2.5"><span className="text-dim">Telefone</span><a href={`tel:${student.phone}`} className="font-medium text-accent">{student.phone}</a></div> : null}
+          {student.phone ? <div className="flex justify-between px-3 py-2.5"><span className="text-dim">WhatsApp</span><a href={whatsappUrl(student.phone)} target="_blank" rel="noreferrer" className="font-medium text-accent">{formatPhone(student.phone)}</a></div> : null}
           <div className="flex items-center justify-between px-3 py-2.5">
             <span className="text-dim">Nascimento</span>
             {student.birth_date
