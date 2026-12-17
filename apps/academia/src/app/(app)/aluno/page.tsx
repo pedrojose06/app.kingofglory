@@ -5,8 +5,7 @@ import {
   chargeTotals, CONTRACT_BILLING_LABEL, contractExtensionCharges, contractExtensionEnd, contractExtensionIssue, contractPeriodState,
   contractTermsOf, type ContractRow, extendContract, formatBRL, formatCpf, formatDateBR, isMinor, isValidCpf,
   ageRequirementLabel, graduationStatus, missedGraduationLabel, linkGuardian, missingLabel, PAYMENT_METHOD_LABEL, savePayer, saveAcademyStudent, setStudentFaceOptOut, todayISO, unlinkGuardian,
-  updateContractNotes,
-} from '@kog/core'
+  updateContractNotes, formatPhone } from '@kog/core'
 import { Badge, Button, Card, DateInput, EmptyState, Field, Input, ProgressBar, RankBand, Select, Textarea } from '@kog/ui'
 import { toast, toastError } from '@kog/web-kit'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -85,7 +84,7 @@ function StudentForm({ data }: { data: AcademyStudent | null }) {
   const today = todayISO()
   const initial = (): AcademyStudentInput => ({
     name: data?.student.name ?? '',
-    phone: data?.student.phone ?? '',
+    phone: formatPhone(data?.student.phone),
     birth_date: data?.student.birth_date ?? '',
     started_on: data?.student.started_on ?? today,
     active: data?.student.active ?? true,
@@ -301,7 +300,7 @@ function StudentDetail({ id }: { id: string }) {
         </div>
         {s.phone ? (
           <a href={whatsappLink(s.phone)} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-2 rounded border border-line-strong px-3 text-xs font-bold uppercase tracking-[0.08em] text-accent">
-            <MessageCircle className="size-4" /> {s.phone}
+            <MessageCircle className="size-4" /> {formatPhone(s.phone)}
           </a>
         ) : null}
       </div>

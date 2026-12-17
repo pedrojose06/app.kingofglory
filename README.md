@@ -116,6 +116,7 @@ As migrations em `supabase/migrations` já estão aplicadas no projeto remoto, c
 | `substitute_assigned_push` | push para o professor do app escolhido como substituto ("Você vai dar uma aula"): `classes.substitute_notify_pending`, trigger que acorda a Edge Function na hora e `claim_substitute_notifications()`; quem é só da equipe do sistema da academia não recebe |
 | `instructor_student_photo` | foto do aluno colocada à mão pelo professor no app (mesma `students.photo_path` do sistema da academia): policies `student_photos_obj_*_instructor` para `is_gym_member` e `set_student_photo` liberado ao professor da academia. Nas listas do app a foto do cadastro do aluno tem preferência e substitui a colocada à mão |
 | `signup_request_apply_phone` | ao aprovar o pedido ligando a um aluno já cadastrado, o WhatsApp do cadastro passa para o aluno sem telefone (o número posto pelo professor fica); preenche os alunos já aprovados |
+| `normalize_phone` | WhatsApp do aluno no formato internacional: `normalize_phone(text)` (sem código do país vale +55; quem digita `+` mantém o código dele, sem duplicar o +55) e triggers em `students` e `student_signup_requests`; corrige os números já gravados. Na tela o app mostra `(14) 99128-6897` (`formatPhone` em `@kog/core`) |
 
 Para criar uma migration nova e aplicar (com a CLI do Supabase):
 

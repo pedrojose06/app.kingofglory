@@ -2,8 +2,7 @@
 
 import {
   addGraduation, ageRequirementLabel, attendanceStats, formatScore, graduationEditInput, updateGraduation, formatMonthsSpan, graduationRecaps, birthDatePending, deleteGraduation, firstIssue, formatDateBR, formatMonth, graduationInput, graduationStatus, missedGraduationLabel,
-  guardianTermStatus, keys, missingLabel, ranksOfTrack, setImageConsent, trackOf, updateStudent, walkInLabel, type Graduation,
-} from '@kog/core'
+  guardianTermStatus, keys, missingLabel, ranksOfTrack, setImageConsent, trackOf, updateStudent, walkInLabel, type Graduation, formatPhone, whatsappUrl } from '@kog/core'
 import { Badge, Button, Card, Chip, DateInput, EmptyState, Field, Input, ProgressBar, RankBand, Select, Sheet, Textarea } from '@kog/ui'
 import { Pencil } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -347,7 +346,7 @@ export default function StudentPage() {
 
       <Section title="Cadastro">
         <Card className="divide-y divide-line text-sm">
-          {student.phone ? <div className="flex justify-between px-3 py-2.5"><span className="text-dim">Telefone</span><a href={`tel:${student.phone}`} className="font-medium text-accent">{student.phone}</a></div> : null}
+          {student.phone ? <div className="flex justify-between px-3 py-2.5"><span className="text-dim">WhatsApp</span><a href={whatsappUrl(student.phone)} target="_blank" rel="noreferrer" className="font-medium text-accent">{formatPhone(student.phone)}</a></div> : null}
           <div className="flex items-center justify-between px-3 py-2.5">
             <span className="text-dim">Nascimento</span>
             {student.birth_date

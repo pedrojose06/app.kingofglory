@@ -2,7 +2,7 @@
 
 // Peças de interface do sistema da academia (desktop primeiro, utilizável no celular).
 
-import { formatBRL, parseBRL } from '@kog/core'
+import { formatBRL, parseBRL, whatsappUrl } from '@kog/core'
 import { cn, Input } from '@kog/ui'
 import { Search, X } from 'lucide-react'
 import Link from 'next/link'
@@ -144,7 +144,7 @@ export function ageOn(birth: string, today: string): number {
 }
 
 /** Telefone para o link do WhatsApp (só dígitos, com 55). */
-export const whatsappLink = (phone: string) => `https://wa.me/55${phone.replace(/\D/g, '')}`
+export const whatsappLink = (phone: string) => whatsappUrl(phone)
 
 export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: 'danger' | 'success' | 'warning' }) {
   return (

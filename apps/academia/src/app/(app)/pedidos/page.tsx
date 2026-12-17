@@ -2,8 +2,7 @@
 
 import {
   acceptStudentTransfer, approveAcademySignupRequest, declineStudentTransfer, formatDateBR, rejectAcademySignupRequest, signFaceUrls,
-  type StudentRequest, type StudentTransfer,
-} from '@kog/core'
+  type StudentRequest, type StudentTransfer, formatPhone } from '@kog/core'
 import { Badge, Button, cn, EmptyState } from '@kog/ui'
 import { toast, toastError } from '@kog/web-kit'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -82,7 +81,7 @@ export default function SignupRequestsPage() {
               </div>
               <div className="mt-3 space-y-1 text-sm text-soft">
                 <p className="flex items-center gap-1.5 truncate"><Mail className="size-3.5 shrink-0" /> {r.email}</p>
-                {r.phone ? <p className="flex items-center gap-1.5"><Phone className="size-3.5 shrink-0" /> {r.phone}</p> : null}
+                {r.phone ? <p className="flex items-center gap-1.5"><Phone className="size-3.5 shrink-0" /> {formatPhone(r.phone)}</p> : null}
                 <p className="flex items-center gap-1.5"><Award className="size-3.5 shrink-0" /> {rankLabel(r)}</p>
                 {r.birth_date ? <p className="flex items-center gap-1.5"><Cake className="size-3.5 shrink-0" /> Nascimento: {formatDateBR(r.birth_date)}</p> : null}
               </div>

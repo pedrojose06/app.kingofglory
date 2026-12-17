@@ -2,8 +2,7 @@
 
 import {
   addGraduation, birthDateIssue, createStudent, firstIssue, guardianTermStatus, isMinor, keys, RANK_TRACKS, ranksOfTrack, studentInput, TRACK_LABEL,
-  trackOf, updateStudent, uploadGuardianConsent, type Gym, type Rank, type RankTrack, type Student,
-} from '@kog/core'
+  trackOf, updateStudent, uploadGuardianConsent, type Gym, type Rank, type RankTrack, type Student, formatPhone } from '@kog/core'
 import { Button, Chip, DateInput, Field, Input, Select, Sheet, Textarea } from '@kog/ui'
 import { useEffect, useState } from 'react'
 import { StudentAvatar } from '@/components/common'
@@ -51,7 +50,7 @@ export function StudentForm({ open, onClose, gyms, ranks, student, defaultGymId,
     if (!open) return
     setName(student?.name ?? defaultName ?? '')
     setGymId(student?.gym_id ?? defaultGymId ?? gyms[0]?.id ?? '')
-    setPhone(student?.phone ?? '')
+    setPhone(formatPhone(student?.phone))
     setBirth(student?.birth_date ?? '')
     setStartedOn(student?.started_on ?? student?.created_at.slice(0, 10) ?? '')
     setAfterGrad(student?.opening_after_grad?.toString() ?? '')
@@ -138,7 +137,7 @@ export function StudentForm({ open, onClose, gyms, ranks, student, defaultGymId,
           </Field>
         ) : null}
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Telefone">
+          <Field label="WhatsApp" hint="Sem o + vale o Brasil (+55).">
             <Input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" />
           </Field>
           <Field label="Nascimento" hint={birthHint}>

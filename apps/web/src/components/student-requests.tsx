@@ -2,8 +2,7 @@
 
 import {
   approveStudentRequest, formatDateBR, getGuardianSignature, keys, maskCpf, rejectStudentRequest, reviewGuardianConsent, signFaceUrls,
-  type StudentRequest,
-} from '@kog/core'
+  type StudentRequest, formatPhone } from '@kog/core'
 import { Badge, Button, Card, Chip, Input, Sheet, cn } from '@kog/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Award, Cake, Check, Eye, FileSignature, Mail, Phone, Search, UserPlus, UserRound } from 'lucide-react'
@@ -54,7 +53,7 @@ export function StudentRequestsSection() {
               <span className="shrink-0 text-xs text-dim">{formatDateBR(r.created_at.slice(0, 10))}</span>
             </div>
             <p className="mt-1.5 flex items-center gap-1.5 truncate text-sm text-soft"><Mail className="size-3.5 shrink-0" /> {r.email}</p>
-            {r.phone ? <p className="mt-0.5 flex items-center gap-1.5 text-sm text-soft"><Phone className="size-3.5 shrink-0" /> {r.phone}</p> : null}
+            {r.phone ? <p className="mt-0.5 flex items-center gap-1.5 text-sm text-soft"><Phone className="size-3.5 shrink-0" /> {formatPhone(r.phone)}</p> : null}
             <p className="mt-0.5 flex items-center gap-1.5 text-sm text-soft">
               <Award className="size-3.5 shrink-0" /> {rankLabel(r)}
             </p>

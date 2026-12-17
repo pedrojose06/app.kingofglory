@@ -1,6 +1,6 @@
 'use client'
 
-import { type AcademyStudentRow, CONTRACT_BILLING_LABEL, formatBRL, isMinor, todayISO } from '@kog/core'
+import { type AcademyStudentRow, CONTRACT_BILLING_LABEL, formatBRL, isMinor, todayISO, formatPhone } from '@kog/core'
 import { Badge, Button, Chip, EmptyState, Select } from '@kog/ui'
 import { ChevronRight, Plus } from 'lucide-react'
 import Link from 'next/link'
@@ -178,7 +178,7 @@ function StudentsList() {
                           <ContractCell c={s.contract} />
                         </td>
                       ) : null}
-                      <td className="px-4 py-2.5 whitespace-nowrap text-soft">{s.phone ?? '—'}</td>
+                      <td className="px-4 py-2.5 whitespace-nowrap text-soft">{formatPhone(s.phone) || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
