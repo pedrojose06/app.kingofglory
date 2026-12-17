@@ -1,7 +1,7 @@
 -- WhatsApp do cadastro do aluno: ao aprovar o pedido ligando a um aluno que o professor já tinha cadastrado, o número
 -- que o aluno digitou passa para o aluno quando ele estava sem telefone (antes só ia para aluno novo). Número que o
 -- professor já tinha posto fica.
--- Rollback: supabase/rollback/20261217220000_signup_request_apply_phone.down.sql
+-- Rollback: supabase/rollback/20261217211018_signup_request_apply_phone.down.sql
 
 create or replace function public.signup_request_apply_name() returns trigger
 language plpgsql security definer

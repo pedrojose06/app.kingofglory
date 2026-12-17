@@ -1,4 +1,4 @@
--- Desfaz 20261217220000_signup_request_apply_phone (os números já copiados ficam).
+-- Desfaz 20261217211018_signup_request_apply_phone (os números já copiados ficam).
 
 create or replace function public.signup_request_apply_name() returns trigger
 language plpgsql security definer
