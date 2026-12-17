@@ -2,7 +2,7 @@
 -- app do professor, sistema da academia). Sem código do país vale o Brasil (+55); quem digita "+" e outro código
 -- (ex.: +1) fica com o dele, e quem já digitou +55 não ganha outro. Mesma regra de `normalizePhone` (@kog/core).
 -- Vale para students.phone e student_signup_requests.phone; os números já gravados são corrigidos aqui.
--- Rollback: supabase/rollback/20261217230000_normalize_phone.down.sql (os números corrigidos ficam).
+-- Rollback: supabase/rollback/20261217211520_normalize_phone.down.sql (os números corrigidos ficam).
 
 create or replace function public.normalize_phone(p_phone text) returns text
 language plpgsql immutable

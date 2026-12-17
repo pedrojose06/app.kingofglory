@@ -1,4 +1,4 @@
--- Desfaz 20261217230000_normalize_phone (os números já corrigidos ficam no formato +55…).
+-- Desfaz 20261217211520_normalize_phone (os números já corrigidos ficam no formato +55…).
 
 drop trigger if exists students_normalize_phone on public.students;
 drop trigger if exists student_signup_requests_normalize_phone on public.student_signup_requests;
