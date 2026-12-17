@@ -6,7 +6,7 @@
 --   consentimento de imagem, regra de `set_student_photo`).
 -- - Nas listas do app do professor a foto do cadastro do aluno tem preferência: quando ele manda a dele, ela substitui
 --   a colocada à mão (isso é feito no app, que mostra a do cadastro quando existe).
--- Rollback: supabase/rollback/20261217120000_instructor_student_photo.down.sql
+-- Rollback: supabase/rollback/20261217210653_instructor_student_photo.down.sql
 
 create policy student_photos_obj_select_instructor on storage.objects for select to authenticated
   using (bucket_id = 'student-photos' and public.is_gym_member(public.storage_path_gym(name)));

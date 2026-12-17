@@ -1,4 +1,4 @@
--- Desfaz 20261217120000_instructor_student_photo (só o administrador da academia mexe na foto do aluno).
+-- Desfaz 20261217210653_instructor_student_photo (só o administrador da academia mexe na foto do aluno).
 
 drop policy if exists student_photos_obj_select_instructor on storage.objects;
 drop policy if exists student_photos_obj_insert_instructor on storage.objects;
