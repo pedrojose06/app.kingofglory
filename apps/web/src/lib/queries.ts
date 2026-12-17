@@ -3,7 +3,7 @@
 import {
   countPresentByClass, ensureClasses, getPlanTemplate, getGraduationSchedule, listAbsenceStreaks, listClassTurnout, getClass, getLessonPlan, getLessonPlanReminder, getProfile, keys, listClassAttendance, listClassesByDate,
   listClassesRange, listClassPhotos, listGuardianConsents, listGraduations, listGyms, listMyGymStarts, listPendingClasses, listProgress, listRanks, listReminders, listSchedules,
-  listPlannedClassIds, listPlanReviews, listInstructors, listSubstituteGyms, listFaceReferences, listPhotoFaces, listStudentAttendance, listStudentPhotoUrls, listMyTransfers, listStudentRequests, listStudents, listTransferTargets, listWalkInLocations, todayISO, type ClassRow, type Student,
+  listPlannedClassIds, listPlanReviews, listInstructors, listSubstituteGyms, listFaceReferences, listPhotoFaces, listStudentAttendance, listStudentPhotos, listMyTransfers, listStudentRequests, listStudents, listTransferTargets, listWalkInLocations, todayISO, type ClassRow, type Student, type StudentPhotoLink,
 } from '@kog/core'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
@@ -64,9 +64,17 @@ export const useClassStudents = (gymId: string) => {
 }
 /** Termos do responsável dos alunos menores (só o registro; o arquivo abre por URL assinada). */
 export const useGuardianConsents = () => useQuery({ queryKey: keys.guardianConsents, queryFn: () => listGuardianConsents(db()) })
-/** Fotos do cadastro dos alunos com conta: id do aluno → URL assinada (vale 7 dias; renova a cada hora). */
+const photoUrls = (photos: Record<string, StudentPhotoLink>): Record<string, string> =>
+  Object.fromEntries(Object.entries(photos).map(([id, p]) => [id, p.url]))
+/**
+ * Fotos dos alunos: id do aluno → URL assinada (vale 7 dias; renova a cada hora). A do cadastro do aluno, ou a colocada
+ * à mão pelo professor enquanto ele não manda a dele.
+ */
 export const useStudentPhotos = () =>
-  useQuery({ queryKey: keys.studentPhotos, queryFn: () => listStudentPhotoUrls(db()), staleTime: 60 * 60_000 })
+  useQuery({ queryKey: keys.studentPhotos, queryFn: () => listStudentPhotos(db()), staleTime: 60 * 60_000, select: photoUrls })
+/** Como `useStudentPhotos`, com a origem de cada foto (cadastro ou à mão). */
+export const useStudentPhotoLinks = () =>
+  useQuery({ queryKey: keys.studentPhotos, queryFn: () => listStudentPhotos(db()), staleTime: 60 * 60_000 })
 export const useRanks = () => useQuery({ queryKey: keys.ranks, queryFn: () => listRanks(db()), staleTime: 5 * 60_000 })
 export const useGraduationSchedule = () =>
   useQuery({ queryKey: keys.graduationSchedule, queryFn: () => getGraduationSchedule(db()), staleTime: 5 * 60_000 })

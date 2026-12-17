@@ -8,7 +8,7 @@ import { Button, Chip, DateInput, Field, Input, Select, Sheet, Textarea } from '
 import { useEffect, useState } from 'react'
 import { StudentAvatar } from '@/components/common'
 import { GuardianTermStep } from '@/components/guardian-term'
-import { useGuardianConsents, useSave, useStudentPhotos, useToday } from '@/lib/queries'
+import { useGuardianConsents, useSave, useStudentPhotoLinks, useToday } from '@/lib/queries'
 import { db } from '@/lib/supabase'
 import { errorMessage, toast } from '@/lib/toast'
 
@@ -29,10 +29,12 @@ export interface StudentFormProps {
 }
 
 export function StudentForm({ open, onClose, gyms, ranks, student, defaultGymId, defaultName, onCreated, createdMessage }: StudentFormProps) {
-  const photos = useStudentPhotos()
+  const photos = useStudentPhotoLinks()
   const consents = useGuardianConsents()
   const today = useToday()
-  const photoUrl = student ? photos.data?.[student.id] : undefined
+  const photo = student ? photos.data?.[student.id] : undefined
+  // Só a do cadastro: a colocada à mão o professor troca no perfil do aluno.
+  const signupPhoto = photo?.source === 'signup' ? photo.url : undefined
   const [name, setName] = useState('')
   const [gymId, setGymId] = useState('')
   const [phone, setPhone] = useState('')
@@ -119,9 +121,9 @@ export function StudentForm({ open, onClose, gyms, ranks, student, defaultGymId,
           save.mutate(false)
         }}
       >
-        {photoUrl && student ? (
+        {signupPhoto && student ? (
           <div className="flex items-center gap-3">
-            <StudentAvatar url={photoUrl} name={student.name} className="size-16 text-lg" />
+            <StudentAvatar url={signupPhoto} name={student.name} className="size-16 text-lg" />
             <p className="text-xs text-dim">Foto e nome que o aluno informou no cadastro dele.</p>
           </div>
         ) : null}

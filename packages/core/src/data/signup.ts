@@ -1,5 +1,6 @@
 import type { Db } from '../types'
-import { unwrap } from './util'
+import { signStudentPhotoUrls } from './academy-diary'
+import { fetchAll, unwrap } from './util'
 
 /**
  * Cadastro do aluno sem link: escolhe o professor e a academia, cria a conta e espera o professor aprovar
@@ -90,19 +91,42 @@ export async function signFaceUrls(db: Db, paths: string[], expiresInSeconds = 3
   return out
 }
 
+/** Foto do aluno nas listas do professor: a do cadastro dele (`signup`) ou a colocada à mão (`manual`). */
+export interface StudentPhotoLink {
+  url: string
+  source: 'signup' | 'manual'
+}
+
 /**
- * Foto do cadastro de cada aluno com conta (academias do professor), já com URL assinada: id do aluno → URL.
+ * Foto de cada aluno das academias do professor, já com URL assinada: id do aluno → foto. A do cadastro do aluno tem
+ * preferência; sem ela, vale a colocada à mão (`students.photo_path`, bucket `student-photos`).
  * A URL vale `expiresInSeconds` (padrão 7 dias, o mesmo tempo do cache offline).
  */
-export async function listStudentPhotoUrls(db: Db, expiresInSeconds = 7 * 24 * 3600): Promise<Record<string, string>> {
-  const rows = unwrap(await db.rpc('student_face_photos'))
-  const urls = await signFaceUrls(db, rows.map((r) => r.photo_path), expiresInSeconds)
-  const out: Record<string, string> = {}
-  for (const r of rows) {
-    const url = urls[r.photo_path]
-    if (url) out[r.student_id] = url
+export async function listStudentPhotos(db: Db, expiresInSeconds = 7 * 24 * 3600): Promise<Record<string, StudentPhotoLink>> {
+  const [signupRows, manualRows] = await Promise.all([
+    db.rpc('student_face_photos').then(unwrap),
+    fetchAll((from, to) => db.from('students').select('id, photo_path').not('photo_path', 'is', null).order('id').range(from, to)),
+  ])
+  const [signupUrls, manualUrls] = await Promise.all([
+    signFaceUrls(db, signupRows.map((r) => r.photo_path), expiresInSeconds),
+    signStudentPhotoUrls(db, manualRows.map((r) => r.photo_path!), expiresInSeconds).catch(() => ({}) as Record<string, string>),
+  ])
+  const out: Record<string, StudentPhotoLink> = {}
+  for (const r of manualRows) {
+    const url = manualUrls[r.photo_path!]
+    if (url) out[r.id] = { url, source: 'manual' }
+  }
+  for (const r of signupRows) {
+    const url = signupUrls[r.photo_path]
+    if (url) out[r.student_id] = { url, source: 'signup' }
   }
   return out
+}
+
+/** Só as URLs de `listStudentPhotos`: id do aluno → URL. */
+export async function listStudentPhotoUrls(db: Db, expiresInSeconds = 7 * 24 * 3600): Promise<Record<string, string>> {
+  const photos = await listStudentPhotos(db, expiresInSeconds)
+  return Object.fromEntries(Object.entries(photos).map(([id, p]) => [id, p.url]))
 }
 
 /** URL assinada da foto do cadastro da conta logada (aluno aprovado); null sem foto. Vale 7 dias, como o cache offline. */
