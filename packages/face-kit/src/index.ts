@@ -7,3 +7,5 @@ export type { FaceReviewProps, FaceReviewSave, FaceReviewTarget, FaceReviewWalkI
 export { ORT_VERSION } from './assets'
 export { FaceThumb } from './face-thumb'
 export type { FaceThumbProps } from './face-thumb'
+export { PhotoCrop } from './photo-crop'
+export type { PhotoCropProps } from './photo-crop'
