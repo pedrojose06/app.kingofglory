@@ -7,6 +7,7 @@ import { Button, Chip, DateInput, Field, Input, Select, Sheet, Textarea } from '
 import { useEffect, useState } from 'react'
 import { StudentAvatar } from '@/components/common'
 import { GuardianTermStep } from '@/components/guardian-term'
+import { PhotoChooser, saveManualPhoto, useBlobUrl, type PickedPhoto } from '@/components/student-photo'
 import { useGuardianConsents, useSave, useStudentPhotoLinks, useToday } from '@/lib/queries'
 import { db } from '@/lib/supabase'
 import { errorMessage, toast } from '@/lib/toast'
@@ -34,6 +35,9 @@ export function StudentForm({ open, onClose, gyms, ranks, student, defaultGymId,
   const photo = student ? photos.data?.[student.id] : undefined
   // Só a do cadastro: a colocada à mão o professor troca no perfil do aluno.
   const signupPhoto = photo?.source === 'signup' ? photo.url : undefined
+  // Foto colocada pelo professor, enviada ao salvar (pode ser a do treino, enquadrada no rosto).
+  const [newPhoto, setNewPhoto] = useState<PickedPhoto | null>(null)
+  const newPhotoUrl = useBlobUrl(newPhoto?.blob)
   const [name, setName] = useState('')
   const [gymId, setGymId] = useState('')
   const [phone, setPhone] = useState('')
@@ -59,6 +63,7 @@ export function StudentForm({ open, onClose, gyms, ranks, student, defaultGymId,
     setRankId('')
     setGraduatedAt('')
     setTermFile(null)
+    setNewPhoto(null)
   }, [open, student, defaultGymId, defaultName, gyms])
 
   const save = useSave(
@@ -67,14 +72,26 @@ export function StudentForm({ open, onClose, gyms, ranks, student, defaultGymId,
       if (!parsed.success) throw new Error(firstIssue(parsed.error))
       if (rankId && !graduatedAt) throw new Error('Informe a data da última graduação')
       let studentId: string
+      let faceOptOut: string | null
       if (student) {
         await updateStudent(db(), student.id, parsed.data)
         studentId = student.id
+        faceOptOut = student.face_opt_out_at
       } else {
         const created = await createStudent(db(), parsed.data)
         if (rankId) await addGraduation(db(), { student_id: created.id, rank_id: rankId, graduated_at: graduatedAt })
         onCreated?.(created)
         studentId = created.id
+        faceOptOut = created.face_opt_out_at
+      }
+      // O aluno já está salvo: falha no envio da foto não desfaz o cadastro.
+      let photoError: string | null = null
+      if (newPhoto) {
+        try {
+          await saveManualPhoto({ id: studentId, gym_id: parsed.data.gym_id, face_opt_out_at: faceOptOut }, newPhoto)
+        } catch (error) {
+          photoError = errorMessage(error)
+        }
       }
       // O aluno já está salvo: falha no envio do termo não desfaz o cadastro (fica "Termo pendente").
       let termError: string | null = null
@@ -85,11 +102,12 @@ export function StudentForm({ open, onClose, gyms, ranks, student, defaultGymId,
           termError = errorMessage(error)
         }
       }
-      return { keepOpen, termPending: showTerm && (!termFile || !!termError), termError }
+      return { keepOpen, termPending: showTerm && (!termFile || !!termError), termError, photoError }
     },
     [keys.students, keys.progress],
-    ({ keepOpen, termPending, termError }) => {
-      if (termError) toast(`Aluno salvo, mas o termo não foi enviado (${termError}). Envie pela ficha do aluno.`, 'error')
+    ({ keepOpen, termPending, termError, photoError }) => {
+      if (photoError) toast(`Aluno salvo, mas a foto não foi enviada (${photoError}). Coloque pela ficha do aluno.`, 'error')
+      else if (termError) toast(`Aluno salvo, mas o termo não foi enviado (${termError}). Envie pela ficha do aluno.`, 'error')
       else toast(`${student ? 'Aluno atualizado' : (createdMessage ?? 'Aluno cadastrado')}${termPending ? ' · Termo pendente' : ''}`)
       if (keepOpen) {
         setName('')
@@ -97,6 +115,7 @@ export function StudentForm({ open, onClose, gyms, ranks, student, defaultGymId,
         setBirth('')
         setNotes('')
         setTermFile(null)
+        setNewPhoto(null)
       } else onClose()
     },
   )
@@ -125,7 +144,16 @@ export function StudentForm({ open, onClose, gyms, ranks, student, defaultGymId,
             <StudentAvatar url={signupPhoto} name={student.name} className="size-16 text-lg" />
             <p className="text-xs text-dim">Foto e nome que o aluno informou no cadastro dele.</p>
           </div>
-        ) : null}
+        ) : (
+          <PhotoChooser
+            avatar={<StudentAvatar url={newPhotoUrl ?? photo?.url} name={name || '?'} className="size-16 text-lg" />}
+            hasPhoto={!!newPhoto || !!photo}
+            onPicked={setNewPhoto}
+            hint={newPhoto
+              ? 'Foto pronta: vai junto ao salvar.'
+              : 'Opcional. Pode ser a foto do treino: você enquadra no rosto do aluno. Quando ele mandar a dele no cadastro, ela fica no lugar.'}
+          />
+        )}
         <Field label="Nome">
           <Input value={name} onChange={(e) => setName(e.target.value)} autoCapitalize="words" autoFocus={!student} required />
         </Field>
